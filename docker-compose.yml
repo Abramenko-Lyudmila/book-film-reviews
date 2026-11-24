@@ -1,0 +1,19 @@
+# Запускає PostgreSQL у контейнері.
+# Команда: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    container_name: reviews_db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # файли з цієї папки виконуються автоматично при ПЕРШОМУ запуску з порожньою базою
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+volumes:
+  pgdata:
