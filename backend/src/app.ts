@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { errorHandler, notFoundHandler } from './errors';
 import { httpLogger } from './middleware/logging';
 import { authRouter } from './routes/auth';
+import { reviewsRouter } from './routes/reviews';
 import { worksRouter } from './routes/works';
 
 // createApp приймає пул БД, тому в тестах можна підставити тестову базу
@@ -24,6 +25,7 @@ export function createApp(pool: Pool) {
 
   app.use('/auth', authRouter(pool));
   app.use('/works', worksRouter(pool));
+  app.use('/reviews', reviewsRouter(pool));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

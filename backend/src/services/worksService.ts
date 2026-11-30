@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { AppError } from '../errors';
 
 // Бізнес-логіка не знає про HTTP: її можна викликати з тесту без запуску сервера.
 
@@ -71,4 +72,23 @@ export async function listWorks(pool: Pool, p: ListWorksParams) {
   }));
 
   return { items, total: Number(totalRes.rows[0].count), page: p.page, pageSize: p.pageSize };
+}
+
+export async function getWork(pool: Pool, id: number) {
+  const res = await pool.query(
+    `SELECT w.id, w.kind, w.title, w.description, w.year,
+            w.avg_rating AS "avgRating", w.ratings_count AS "ratingsCount",
+            COALESCE((SELECT json_agg(g.name ORDER BY g.name)
+                        FROM work_genres wg JOIN genres g ON g.id = wg.genre_id
+                       WHERE wg.work_id = w.id), '[]'::json) AS genres,
+            COALESCE((SELECT json_agg(a.name ORDER BY a.name)
+                        FROM work_authors wa JOIN authors a ON a.id = wa.author_id
+                       WHERE wa.work_id = w.id), '[]'::json) AS authors
+       FROM works w
+      WHERE w.id = $1`,
+    [id],
+  );
+  if (res.rowCount === 0) throw new AppError(404, 'work-not-found', 'Твір не знайдено');
+  const r = res.rows[0];
+  return { ...r, avgRating: Number(r.avgRating) };
 }

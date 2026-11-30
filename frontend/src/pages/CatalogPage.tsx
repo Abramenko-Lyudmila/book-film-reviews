@@ -111,7 +111,7 @@ function WorkCard({ work, onRated }: {
   return (
     <article className="card">
       <p className="kind">{work.kind === 'book' ? 'Книга' : 'Фільм'}{work.year ? `, ${work.year}` : ''}</p>
-      <h2>{work.title}</h2>
+      <h2><Link to={`/works/${work.id}`}>{work.title}</Link></h2>
       <p className="rating">
         <strong>{work.ratingsCount > 0 ? work.avgRating.toFixed(1) : '—'}</strong>
         <span> / 10 · оцінок: {work.ratingsCount}</span>

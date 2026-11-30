@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import CatalogPage from './pages/CatalogPage';
 import LoginPage from './pages/LoginPage';
+import WorkPage from './pages/WorkPage';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -26,6 +27,7 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<CatalogPage />} />
+          <Route path="/works/:id" element={<WorkPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<p>Сторінку не знайдено.</p>} />
         </Routes>

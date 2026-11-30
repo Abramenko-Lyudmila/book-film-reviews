@@ -12,7 +12,7 @@ const userIds: number[] = [];
 
 async function actualStats(id: number) {
   const r = await pool.query(
-   'SELECT ROUND(AVG(score), 2) AS avg, COUNT(*)::int AS cnt FROM ratings WHERE work_id = $1',
+    'SELECT ROUND(AVG(score), 2) AS avg, COUNT(*)::int AS cnt FROM ratings WHERE work_id = $1',
     [id],
   );
   return { avg: Number(r.rows[0].avg), cnt: r.rows[0].cnt as number };
