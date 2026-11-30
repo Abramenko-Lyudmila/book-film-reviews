@@ -14,6 +14,7 @@ const listQuery = z.object({
   sort: z.enum(['rating', 'popularity', 'year', 'new']).default('rating'),
   genreId: z.coerce.number().int().positive().optional(),
   year: z.coerce.number().int().min(1800).max(2100).optional(),
+  minRating: z.coerce.number().min(1).max(10).optional(),
 });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const ratingBody = z.object({ score: z.number().int().min(1).max(10) });

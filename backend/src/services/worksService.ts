@@ -11,6 +11,7 @@ export interface ListWorksParams {
   sort: WorkSort;
   genreId?: number;
   year?: number;
+  minRating?: number;
 }
 
 export interface WorkListItem {
@@ -41,6 +42,10 @@ export async function listWorks(pool: Pool, p: ListWorksParams) {
   if (p.year !== undefined) {
     params.push(p.year);
     where.push(`w.year = $${params.length}`);
+  }
+  if (p.minRating !== undefined) {
+    params.push(p.minRating);
+    where.push(`w.avg_rating >= $${params.length}`);
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
