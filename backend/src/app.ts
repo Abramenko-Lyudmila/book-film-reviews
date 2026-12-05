@@ -1,4 +1,6 @@
-import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import express, { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { errorHandler, notFoundHandler } from './errors';
 import { httpLogger } from './middleware/logging';
@@ -15,19 +17,32 @@ export function createApp(pool: Pool) {
   app.use(express.json());
 
   // Перевірка працездатності (health check)
-  app.get('/health', async (_req, res, next) => {
+  const health: RequestHandler = async (_req, res, next) => {
     try {
       await pool.query('SELECT 1');
       res.json({ status: 'ok' });
     } catch (err) {
       next(err);
     }
-  });
+  };
+  app.get('/health', health);
 
-  app.use('/auth', authRouter(pool));
-  app.use('/genres', genresRouter(pool));
-  app.use('/works', worksRouter(pool));
-  app.use('/reviews', reviewsRouter(pool));
+  // Увесь API живе під префіксом /api
+  const api = Router();
+  api.get('/health', health);
+  api.use('/auth', authRouter(pool));
+  api.use('/genres', genresRouter(pool));
+  api.use('/works', worksRouter(pool));
+  api.use('/reviews', reviewsRouter(pool));
+  api.use(notFoundHandler); // невідомий /api/... повертає JSON-помилку 404
+  app.use('/api', api);
+
+  // Якщо зібрано фронтенд (Docker / продакшен), цей же сервер віддає його сторінки
+  const clientDir = path.resolve(__dirname, '../../frontend/dist');
+  if (fs.existsSync(path.join(clientDir, 'index.html'))) {
+    app.use(express.static(clientDir));
+    app.get('*', (_req, res) => res.sendFile(path.join(clientDir, 'index.html')));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

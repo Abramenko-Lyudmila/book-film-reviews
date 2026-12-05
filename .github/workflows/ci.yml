@@ -1,0 +1,60 @@
+name: CI
+
+# Запускається на кожен push у main і на кожен pull request
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: reviews
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: reviews
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reviews"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_USER: reviews
+      DB_PASSWORD: ci_password
+      DB_NAME: reviews
+      JWT_SECRET: ci_secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Бекенд, встановлення пакетів
+        working-directory: backend
+        run: npm ci
+      - name: Бекенд, перевірка типів
+        working-directory: backend
+        run: npm run typecheck
+      - name: Бекенд, міграції бази
+        working-directory: backend
+        run: npm run migrate
+      - name: Бекенд, тести
+        working-directory: backend
+        run: npm test
+
+      - name: Фронтенд, встановлення пакетів
+        working-directory: frontend
+        run: npm ci
+      - name: Фронтенд, перевірка типів і збірка
+        working-directory: frontend
+        run: npm run build
