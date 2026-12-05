@@ -53,5 +53,6 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
     try { problem = await res.json(); } catch { /* тіла може не бути */ }
     throw new ApiError(res.status, problem.type ?? 'unknown', problem.title ?? 'Помилка запиту', problem.errors ?? []);
   }
+  if (res.status === 204) return undefined as T; // відповідь без тіла
   return (await res.json()) as T;
 }

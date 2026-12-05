@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import type { ReviewItem, ReviewListResponse, WorkDetails } from '../types';
+import { useFetch } from '../useFetch';
+import type { CollectionSummary, ReviewItem, ReviewListResponse, ShelfStatus, WorkDetails } from '../types';
 
 export default function WorkPage() {
   const { id } = useParams();
@@ -26,7 +27,7 @@ export default function WorkPage() {
         setWorkError(e instanceof ApiError ? e.title : 'Не вдалося завантажити твір');
       });
     return () => ctrl.abort();
-  }, [workId]);
+  }, [workId, user?.id]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -58,6 +59,9 @@ export default function WorkPage() {
         <strong>{work.ratingsCount > 0 ? work.avgRating.toFixed(1) : '—'}</strong>
         <span> / 10 · оцінок: {work.ratingsCount}</span>
       </p>
+      {work.myRating !== null && <p className="hint">Ваша оцінка: {work.myRating}</p>}
+      {user && <ShelfControl key={work.id} workId={work.id} initial={work.myShelf} />}
+      {user && <AddToCollection workId={work.id} />}
       {work.description && <p>{work.description}</p>}
 
       <section>
@@ -160,7 +164,7 @@ function ReviewCard({ review, canModerate, onHidden }: {
 
   return (
     <article className="card">
-      <p className="kind">{review.author} · {new Date(review.createdAt).toLocaleDateString('uk-UA')}</p>
+      <p className="kind"><Link to={`/users/${review.authorId}`}>{review.author}</Link> · {new Date(review.createdAt).toLocaleDateString('uk-UA')}</p>
       {body !== null ? (
         <p className="review-body">{body}</p>
       ) : (
@@ -174,5 +178,90 @@ function ReviewCard({ review, canModerate, onHidden }: {
         <button type="button" className="link" onClick={hide} disabled={busy}>Приховати рецензію</button>
       )}
     </article>
+  );
+}
+
+const SHELF_LABELS: Record<ShelfStatus, string> = {
+  read: 'Прочитано',
+  reading: 'Читаю',
+  want_to_read: 'Хочу прочитати',
+};
+
+// Кнопки особистого списку. Повторне натискання на активну кнопку прибирає твір зі списку.
+function ShelfControl({ workId, initial }: { workId: number; initial: ShelfStatus | null }) {
+  const [status, setStatus] = useState<ShelfStatus | null>(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function choose(next: ShelfStatus | null) {
+    setBusy(true);
+    setError(null);
+    try {
+      if (next) await api(`/works/${workId}/shelf`, { method: 'PUT', body: { status: next } });
+      else await api(`/works/${workId}/shelf`, { method: 'DELETE' });
+      setStatus(next);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.title : 'Не вдалося зберегти список');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="shelf" role="group" aria-label="Мій список">
+      {(Object.keys(SHELF_LABELS) as ShelfStatus[]).map((s) => (
+        <button
+          key={s}
+          type="button"
+          className={status === s ? 'btn' : 'btn btn-secondary'}
+          aria-pressed={status === s}
+          disabled={busy}
+          onClick={() => choose(status === s ? null : s)}
+        >
+          {SHELF_LABELS[s]}
+        </button>
+      ))}
+      {error && <p role="alert" className="error">{error}</p>}
+    </div>
+  );
+}
+
+// Додавання твору в одну з власних добірок
+function AddToCollection({ workId }: { workId: number }) {
+  const { data } = useFetch<CollectionSummary[]>('/me/collections');
+  const [selected, setSelected] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  if (!data || data.length === 0) {
+    return <p className="hint">У вас ще немає добірок. <Link to="/me/collections">Створити</Link></p>;
+  }
+
+  async function add() {
+    if (!selected) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api(`/collections/${selected}/works/${workId}`, { method: 'PUT' });
+      setMessage('Додано до добірки');
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.title : 'Не вдалося додати');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="shelf">
+      <label>
+        Додати до добірки{' '}
+        <select value={selected} onChange={(e) => setSelected(e.target.value)}>
+          <option value="">Оберіть добірку</option>
+          {data.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </select>
+      </label>
+      <button type="button" className="btn btn-secondary" disabled={busy || !selected} onClick={add}>Додати</button>
+      {message && <p role="status" className="hint">{message}</p>}
+    </div>
   );
 }

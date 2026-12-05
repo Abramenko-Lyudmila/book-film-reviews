@@ -6,6 +6,7 @@ interface PgError { code?: string }
 export interface ReviewRow {
   id: number;
   author: string;
+  authorId: number;
   hasSpoilers: boolean;
   body: string | null;
   createdAt: string;
@@ -19,7 +20,7 @@ export async function listReviews(pool: Pool, workId: number, page: number, page
     [workId],
   );
   const rows = await pool.query(
-    `SELECT r.id, u.username AS author, r.has_spoilers AS "hasSpoilers",
+    `SELECT r.id, u.username AS author, u.id AS "authorId", r.has_spoilers AS "hasSpoilers",
             CASE WHEN r.has_spoilers THEN NULL ELSE r.body END AS body,
             r.created_at AS "createdAt"
        FROM reviews r
@@ -35,7 +36,7 @@ export async function listReviews(pool: Pool, workId: number, page: number, page
 // Розкриття рецензії: повний текст, навіть якщо в ній є спойлери
 export async function getReview(pool: Pool, id: number) {
   const res = await pool.query(
-    `SELECT r.id, u.username AS author, r.has_spoilers AS "hasSpoilers",
+    `SELECT r.id, u.username AS author, u.id AS "authorId", r.has_spoilers AS "hasSpoilers",
             r.body, r.created_at AS "createdAt"
        FROM reviews r JOIN users u ON u.id = r.user_id
       WHERE r.id = $1 AND NOT r.is_hidden`,

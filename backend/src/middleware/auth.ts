@@ -13,19 +13,34 @@ declare global {
   }
 }
 
-// Вимагає заголовок Authorization: Bearer <токен>
+// Читає токен із заголовка Authorization: Bearer <токен>. Повертає користувача або null.
+function readUser(header: string | undefined): AuthUser | null {
+  if (!header || !header.startsWith('Bearer ')) return null;
+  try {
+    const payload = jwt.verify(header.slice(7), config.jwtSecret) as jwt.JwtPayload;
+    return { id: Number(payload.sub), role: payload.role as Role };
+  } catch {
+    return null;
+  }
+}
+
+// Обов'язкова автентифікація
 export const requireAuth: RequestHandler = (req, _res, next) => {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
     return next(new AppError(401, 'unauthorized', 'Потрібна автентифікація'));
   }
-  try {
-    const payload = jwt.verify(header.slice(7), config.jwtSecret) as jwt.JwtPayload;
-    req.user = { id: Number(payload.sub), role: payload.role as Role };
-    next();
-  } catch {
-    next(new AppError(401, 'invalid-token', 'Недійсний або прострочений токен'));
-  }
+  const user = readUser(header);
+  if (!user) return next(new AppError(401, 'invalid-token', 'Недійсний або прострочений токен'));
+  req.user = user;
+  next();
+};
+
+// Необов'язкова автентифікація: гість теж може викликати маршрут, а якщо токен є, додаємо req.user
+export const optionalAuth: RequestHandler = (req, _res, next) => {
+  const user = readUser(req.headers.authorization);
+  if (user) req.user = user;
+  next();
 };
 
 // Перевірка ролі (для редактора каталогу й адміністратора)

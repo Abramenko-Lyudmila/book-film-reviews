@@ -5,8 +5,11 @@ import type { Pool } from 'pg';
 import { errorHandler, notFoundHandler } from './errors';
 import { httpLogger } from './middleware/logging';
 import { authRouter } from './routes/auth';
+import { collectionsRouter } from './routes/collections';
 import { genresRouter } from './routes/genres';
+import { meRouter } from './routes/me';
 import { reviewsRouter } from './routes/reviews';
+import { usersRouter } from './routes/users';
 import { worksRouter } from './routes/works';
 
 // createApp приймає пул БД, тому в тестах можна підставити тестову базу
@@ -34,6 +37,9 @@ export function createApp(pool: Pool) {
   api.use('/genres', genresRouter(pool));
   api.use('/works', worksRouter(pool));
   api.use('/reviews', reviewsRouter(pool));
+  api.use('/collections', collectionsRouter(pool));
+  api.use('/users', usersRouter(pool));
+  api.use('/me', meRouter(pool));
   api.use(notFoundHandler); // невідомий /api/... повертає JSON-помилку 404
   app.use('/api', api);
 

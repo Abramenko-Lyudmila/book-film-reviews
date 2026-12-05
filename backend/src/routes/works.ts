@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth';
+import { optionalAuth, requireAuth } from '../middleware/auth';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { setRating } from '../services/ratingsService';
+import { removeShelf, setShelf } from '../services/shelfService';
 import { createReview, listReviews } from '../services/reviewsService';
 import { getWork, listWorks } from '../services/worksService';
 
@@ -17,6 +18,7 @@ const listQuery = z.object({
   minRating: z.coerce.number().min(1).max(10).optional(),
 });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
+const shelfBody = z.object({ status: z.enum(['read', 'reading', 'want_to_read']) });
 const ratingBody = z.object({ score: z.number().int().min(1).max(10) });
 const reviewsQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -35,9 +37,10 @@ export function worksRouter(pool: Pool): Router {
     res.json(await listWorks(pool, query));
   }));
 
-  router.get('/:id', asyncHandler(async (req, res) => {
+  // optionalAuth: гість бачить твір, а авторизований додатково отримує свою оцінку й свій список
+  router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
     const { id } = idParam.parse(req.params);
-    res.json(await getWork(pool, id));
+    res.json(await getWork(pool, id, req.user?.id ?? null));
   }));
 
   router.get('/:id/reviews', asyncHandler(async (req, res) => {
@@ -50,6 +53,18 @@ export function worksRouter(pool: Pool): Router {
     const { id } = idParam.parse(req.params);
     const { body, hasSpoilers } = reviewBody.parse(req.body);
     res.status(201).json(await createReview(pool, req.user!.id, id, body, hasSpoilers));
+  }));
+
+  router.put('/:id/shelf', requireAuth, asyncHandler(async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    const { status } = shelfBody.parse(req.body);
+    res.json(await setShelf(pool, req.user!.id, id, status));
+  }));
+
+  router.delete('/:id/shelf', requireAuth, asyncHandler(async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    await removeShelf(pool, req.user!.id, id);
+    res.status(204).end();
   }));
 
   // PUT ідемпотентний: повторне надсилання тієї самої оцінки не створює дубля
