@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import type { WorkItem, WorkListResponse } from '../types';
+import type { Genre, WorkItem, WorkListResponse } from '../types';
 
 const PAGE_SIZE = 12;
 const SORTS = [
@@ -15,6 +15,10 @@ const SORTS = [
 export default function CatalogPage() {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('rating');
+  const [genreId, setGenreId] = useState('');
+  const [year, setYear] = useState('');
+  const [minRating, setMinRating] = useState('');
+  const [genres, setGenres] = useState<Genre[]>([]);
   const [data, setData] = useState<WorkListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +28,11 @@ export default function CatalogPage() {
     const ctrl = new AbortController();
     setLoading(true);
     setError(null);
-    api<WorkListResponse>(`/works?page=${page}&pageSize=${PAGE_SIZE}&sort=${sort}`, { signal: ctrl.signal })
+    const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sort });
+    if (genreId) qs.set('genreId', genreId);
+    if (/^\d{4}$/.test(year)) qs.set('year', year);
+    if (minRating) qs.set('minRating', minRating);
+    api<WorkListResponse>(`/works?${qs}`, { signal: ctrl.signal })
       .then(setData)
       .catch((e: unknown) => {
         if ((e as Error).name === 'AbortError') return;
@@ -32,7 +40,12 @@ export default function CatalogPage() {
       })
       .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
     return () => ctrl.abort();
-  }, [page, sort]);
+  }, [page, sort, genreId, year, minRating]);
+
+  // Список жанрів для фільтра завантажуємо один раз
+  useEffect(() => {
+    api<Genre[]>('/genres').then(setGenres).catch(() => setGenres([]));
+  }, []);
 
   // Після оцінки оновлюємо картку без перезавантаження сторінки
   function handleRated(id: number, avgRating: number, ratingsCount: number) {
@@ -50,9 +63,27 @@ export default function CatalogPage() {
 
       <div className="toolbar">
         <label>
-          Сортування{' '}
+          Сортування
           <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
             {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </label>
+        <label>
+          Жанр
+          <select value={genreId} onChange={(e) => { setGenreId(e.target.value); setPage(1); }}>
+            <option value="">Усі</option>
+            {genres.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </label>
+        <label>
+          Рік
+          <input value={year} onChange={(e) => { setYear(e.target.value); setPage(1); }} inputMode="numeric" maxLength={4} placeholder="напр. 1999" size={8} />
+        </label>
+        <label>
+          Рейтинг від
+          <select value={minRating} onChange={(e) => { setMinRating(e.target.value); setPage(1); }}>
+            <option value="">Будь-який</option>
+            {[5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}+</option>)}
           </select>
         </label>
       </div>

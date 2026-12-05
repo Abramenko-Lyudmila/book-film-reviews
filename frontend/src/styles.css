@@ -65,3 +65,6 @@ textarea { font: inherit; padding: 8px; border: 1px solid var(--border); border-
 .spoiler { background: #f1efe9; border-radius: 6px; padding: 12px; }
 .spoiler p { margin: 0 0 8px; }
 h2 a { color: inherit; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
