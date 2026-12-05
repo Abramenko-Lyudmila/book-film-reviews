@@ -68,3 +68,10 @@ h2 a { color: inherit; }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 .toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+
+.shelf, .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+nav a { color: var(--primary); }
+
+.ordered { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; height: auto; }
+.row-actions { display: flex; gap: 8px; align-items: center; }

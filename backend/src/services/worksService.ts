@@ -79,7 +79,7 @@ export async function listWorks(pool: Pool, p: ListWorksParams) {
   return { items, total: Number(totalRes.rows[0].count), page: p.page, pageSize: p.pageSize };
 }
 
-export async function getWork(pool: Pool, id: number) {
+export async function getWork(pool: Pool, id: number, userId: number | null = null) {
   const res = await pool.query(
     `SELECT w.id, w.kind, w.title, w.description, w.year,
             w.avg_rating AS "avgRating", w.ratings_count AS "ratingsCount",
@@ -88,10 +88,12 @@ export async function getWork(pool: Pool, id: number) {
                        WHERE wg.work_id = w.id), '[]'::json) AS genres,
             COALESCE((SELECT json_agg(a.name ORDER BY a.name)
                         FROM work_authors wa JOIN authors a ON a.id = wa.author_id
-                       WHERE wa.work_id = w.id), '[]'::json) AS authors
+                       WHERE wa.work_id = w.id), '[]'::json) AS authors,
+            (SELECT score FROM ratings WHERE work_id = w.id AND user_id = $2::int) AS "myRating",
+            (SELECT status FROM shelf_items WHERE work_id = w.id AND user_id = $2::int) AS "myShelf"
        FROM works w
       WHERE w.id = $1`,
-    [id],
+    [id, userId],
   );
   if (res.rowCount === 0) throw new AppError(404, 'work-not-found', 'Твір не знайдено');
   const r = res.rows[0];
