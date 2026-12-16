@@ -15,28 +15,43 @@ export function usersRouter(pool: Pool): Router {
   const router = Router();
 
   // Профіль публічний; для авторизованого додатково повертаємо isFollowing
-  router.get('/:id', optionalAuth, asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    res.json(await getProfile(pool, id, req.user?.id ?? null));
-  }));
+  router.get(
+    '/:id',
+    optionalAuth,
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      res.json(await getProfile(pool, id, req.user?.id ?? null));
+    }),
+  );
 
-  router.get('/:id/reviews', asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    const { page, pageSize } = pageQuery.parse(req.query);
-    res.json(await listUserReviews(pool, id, page, pageSize));
-  }));
+  router.get(
+    '/:id/reviews',
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      const { page, pageSize } = pageQuery.parse(req.query);
+      res.json(await listUserReviews(pool, id, page, pageSize));
+    }),
+  );
 
-  router.put('/:id/follow', requireAuth, asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    await follow(pool, req.user!.id, id);
-    res.status(204).end();
-  }));
+  router.put(
+    '/:id/follow',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      await follow(pool, req.user!.id, id);
+      res.status(204).end();
+    }),
+  );
 
-  router.delete('/:id/follow', requireAuth, asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    await unfollow(pool, req.user!.id, id);
-    res.status(204).end();
-  }));
+  router.delete(
+    '/:id/follow',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      await unfollow(pool, req.user!.id, id);
+      res.status(204).end();
+    }),
+  );
 
   return router;
 }

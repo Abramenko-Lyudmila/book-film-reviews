@@ -1,7 +1,9 @@
 import type { Pool } from 'pg';
 import { AppError } from '../errors';
 
-interface PgError { code?: string }
+interface PgError {
+  code?: string;
+}
 
 export async function getProfile(pool: Pool, userId: number, viewerId: number | null) {
   const res = await pool.query(
@@ -36,7 +38,10 @@ export async function follow(pool: Pool, followerId: number, followeeId: number)
 }
 
 export async function unfollow(pool: Pool, followerId: number, followeeId: number) {
-  await pool.query('DELETE FROM follows WHERE follower_id = $1 AND followee_id = $2', [followerId, followeeId]);
+  await pool.query('DELETE FROM follows WHERE follower_id = $1 AND followee_id = $2', [
+    followerId,
+    followeeId,
+  ]);
 }
 
 // Рецензії користувача (текст рецензій зі спойлерами не віддаємо, як і в списку під твором)

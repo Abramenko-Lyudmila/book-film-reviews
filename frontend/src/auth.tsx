@@ -16,13 +16,17 @@ function loadUser(): User | null {
   try {
     const raw = localStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as User) : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 function saveUser(user: User | null): void {
   try {
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
     else localStorage.removeItem(USER_KEY);
-  } catch { /* ігноруємо */ }
+  } catch {
+    /* ігноруємо */
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

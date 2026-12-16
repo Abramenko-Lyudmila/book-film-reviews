@@ -26,7 +26,11 @@ async function lockOwned(c: PoolClient, collectionId: number, userId: number) {
   if (res.rowCount === 0 || res.rows[0].owner_id !== userId) throw notFound();
 }
 
-export interface CollectionInput { title: string; description: string | null; isPublic: boolean }
+export interface CollectionInput {
+  title: string;
+  description: string | null;
+  isPublic: boolean;
+}
 
 export async function createCollection(pool: Pool, ownerId: number, input: CollectionInput) {
   const res = await pool.query(
@@ -56,15 +60,18 @@ export async function listPublic(pool: Pool, page: number, pageSize: number) {
 
 // Усі добірки поточного користувача (разом із приватними)
 export async function listOwn(pool: Pool, userId: number) {
-  const rows = await pool.query(`${SUMMARY_SQL} WHERE c.owner_id = $1 ORDER BY c.created_at DESC, c.id DESC LIMIT 200`, [userId]);
+  const rows = await pool.query(
+    `${SUMMARY_SQL} WHERE c.owner_id = $1 ORDER BY c.created_at DESC, c.id DESC LIMIT 200`,
+    [userId],
+  );
   return rows.rows;
 }
 
 export async function getCollection(pool: Pool, id: number, viewerId: number | null) {
-  const head = await pool.query(
-    `${SUMMARY_SQL} WHERE c.id = $1 AND (c.is_public OR c.owner_id = $2::int)`,
-    [id, viewerId],
-  );
+  const head = await pool.query(`${SUMMARY_SQL} WHERE c.id = $1 AND (c.is_public OR c.owner_id = $2::int)`, [
+    id,
+    viewerId,
+  ]);
   if (head.rowCount === 0) throw notFound(); // приватна чужа добірка виглядає як неіснуюча
   const works = await pool.query(
     `SELECT w.id, w.kind, w.title, w.year, w.avg_rating AS "avgRating",
@@ -78,13 +85,20 @@ export async function getCollection(pool: Pool, id: number, viewerId: number | n
     ...head.rows[0],
     works: works.rows.map((w) => ({ ...w, avgRating: Number(w.avgRating) })),
   } as {
-    id: number; title: string; description: string | null; isPublic: boolean; ownerId: number; ownerName: string;
+    id: number;
+    title: string;
+    description: string | null;
+    isPublic: boolean;
+    ownerId: number;
+    ownerName: string;
     works: { id: number; position: number }[];
   };
 }
 
 export async function updateCollection(
-  pool: Pool, userId: number, id: number,
+  pool: Pool,
+  userId: number,
+  id: number,
   patch: { title?: string; description?: string; isPublic?: boolean },
 ) {
   const res = await pool.query(
@@ -139,7 +153,13 @@ export async function removeWork(pool: Pool, userId: number, collectionId: numbe
 }
 
 // Переміщує твір на нову позицію, а решту зсуває. Це працює завдяки відкладеному обмеженню унікальності.
-export async function moveWork(pool: Pool, userId: number, collectionId: number, workId: number, newPosition: number) {
+export async function moveWork(
+  pool: Pool,
+  userId: number,
+  collectionId: number,
+  workId: number,
+  newPosition: number,
+) {
   await withTx(pool, async (c) => {
     await lockOwned(c, collectionId, userId);
     const cur = await c.query(
@@ -147,7 +167,9 @@ export async function moveWork(pool: Pool, userId: number, collectionId: number,
       [collectionId, workId],
     );
     if (cur.rowCount === 0) throw new AppError(404, 'work-not-in-collection', 'Твору немає в добірці');
-    const count = await c.query('SELECT COUNT(*)::int AS n FROM collection_works WHERE collection_id = $1', [collectionId]);
+    const count = await c.query('SELECT COUNT(*)::int AS n FROM collection_works WHERE collection_id = $1', [
+      collectionId,
+    ]);
     const from: number = cur.rows[0].position;
     const to = Math.min(Math.max(newPosition, 1), count.rows[0].n as number);
 
@@ -162,6 +184,10 @@ export async function moveWork(pool: Pool, userId: number, collectionId: number,
         [collectionId, to, from],
       );
     }
-    await c.query('UPDATE collection_works SET position = $3 WHERE collection_id = $1 AND work_id = $2', [collectionId, workId, to]);
+    await c.query('UPDATE collection_works SET position = $3 WHERE collection_id = $1 AND work_id = $2', [
+      collectionId,
+      workId,
+      to,
+    ]);
   });
 }

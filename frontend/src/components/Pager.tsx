@@ -11,9 +11,25 @@ export default function Pager({ page, total, pageSize, onChange }: Props) {
   if (totalPages <= 1) return null;
   return (
     <nav className="pager" aria-label="Сторінки">
-      <button type="button" className="btn btn-secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>Назад</button>
-      <span>Сторінка {page} з {totalPages}</span>
-      <button type="button" className="btn btn-secondary" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>Далі</button>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        disabled={page <= 1}
+        onClick={() => onChange(page - 1)}
+      >
+        Назад
+      </button>
+      <span>
+        Сторінка {page} з {totalPages}
+      </span>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        disabled={page >= totalPages}
+        onClick={() => onChange(page + 1)}
+      >
+        Далі
+      </button>
     </nav>
   );
 }

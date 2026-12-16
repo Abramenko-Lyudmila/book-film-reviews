@@ -1,7 +1,9 @@
 import type { Pool } from 'pg';
 import { AppError } from '../errors';
 
-interface PgError { code?: string }
+interface PgError {
+  code?: string;
+}
 
 export interface ReviewRow {
   id: number;
@@ -46,7 +48,13 @@ export async function getReview(pool: Pool, id: number) {
   return res.rows[0] as ReviewRow;
 }
 
-export async function createReview(pool: Pool, userId: number, workId: number, body: string, hasSpoilers: boolean) {
+export async function createReview(
+  pool: Pool,
+  userId: number,
+  workId: number,
+  body: string,
+  hasSpoilers: boolean,
+) {
   try {
     const res = await pool.query(
       `INSERT INTO reviews (user_id, work_id, body, has_spoilers)

@@ -38,21 +38,28 @@ export default function CatalogPage() {
         if ((e as Error).name === 'AbortError') return;
         setError(e instanceof ApiError ? e.title : 'Не вдалося завантажити каталог');
       })
-      .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
     return () => ctrl.abort();
   }, [page, sort, genreId, year, minRating]);
 
   // Список жанрів для фільтра завантажуємо один раз
   useEffect(() => {
-    api<Genre[]>('/genres').then(setGenres).catch(() => setGenres([]));
+    api<Genre[]>('/genres')
+      .then(setGenres)
+      .catch(() => setGenres([]));
   }, []);
 
   // Після оцінки оновлюємо картку без перезавантаження сторінки
   function handleRated(id: number, avgRating: number, ratingsCount: number) {
-    setData((d) => d && {
-      ...d,
-      items: d.items.map((w) => (w.id === id ? { ...w, avgRating, ratingsCount } : w)),
-    });
+    setData(
+      (d) =>
+        d && {
+          ...d,
+          items: d.items.map((w) => (w.id === id ? { ...w, avgRating, ratingsCount } : w)),
+        },
+    );
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
@@ -64,55 +71,120 @@ export default function CatalogPage() {
       <div className="toolbar">
         <label>
           Сортування
-          <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
-            {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
           </select>
         </label>
         <label>
           Жанр
-          <select value={genreId} onChange={(e) => { setGenreId(e.target.value); setPage(1); }}>
+          <select
+            value={genreId}
+            onChange={(e) => {
+              setGenreId(e.target.value);
+              setPage(1);
+            }}
+          >
             <option value="">Усі</option>
-            {genres.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            {genres.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
           </select>
         </label>
         <label>
           Рік
-          <input value={year} onChange={(e) => { setYear(e.target.value); setPage(1); }} inputMode="numeric" maxLength={4} placeholder="напр. 1999" size={8} />
+          <input
+            value={year}
+            onChange={(e) => {
+              setYear(e.target.value);
+              setPage(1);
+            }}
+            inputMode="numeric"
+            maxLength={4}
+            placeholder="напр. 1999"
+            size={8}
+          />
         </label>
         <label>
           Рейтинг від
-          <select value={minRating} onChange={(e) => { setMinRating(e.target.value); setPage(1); }}>
+          <select
+            value={minRating}
+            onChange={(e) => {
+              setMinRating(e.target.value);
+              setPage(1);
+            }}
+          >
             <option value="">Будь-який</option>
-            {[5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}+</option>)}
+            {[5, 6, 7, 8, 9].map((n) => (
+              <option key={n} value={n}>
+                {n}+
+              </option>
+            ))}
           </select>
         </label>
       </div>
 
       {/* Три окремі стани: завантаження, помилка, порожній результат */}
       {loading && <p role="status">Завантаження…</p>}
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {!loading && !error && data && data.items.length === 0 && <p>Нічого не знайдено.</p>}
 
       {!error && data && data.items.length > 0 && (
         <ul className="grid">
           {data.items.map((w) => (
-            <li key={w.id}><WorkCard work={w} onRated={handleRated} /></li>
+            <li key={w.id}>
+              <WorkCard work={w} onRated={handleRated} />
+            </li>
           ))}
         </ul>
       )}
 
       {data && totalPages > 1 && (
         <nav className="pager" aria-label="Сторінки">
-          <button type="button" className="btn btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</button>
-          <span>Сторінка {page} з {totalPages}</span>
-          <button type="button" className="btn btn-secondary" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Далі</button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Назад
+          </button>
+          <span>
+            Сторінка {page} з {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={page >= totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            Далі
+          </button>
         </nav>
       )}
     </section>
   );
 }
 
-function WorkCard({ work, onRated }: {
+function WorkCard({
+  work,
+  onRated,
+}: {
   work: WorkItem;
   onRated: (id: number, avg: number, count: number) => void;
 }) {
@@ -141,8 +213,13 @@ function WorkCard({ work, onRated }: {
 
   return (
     <article className="card">
-      <p className="kind">{work.kind === 'book' ? 'Книга' : 'Фільм'}{work.year ? `, ${work.year}` : ''}</p>
-      <h2><Link to={`/works/${work.id}`}>{work.title}</Link></h2>
+      <p className="kind">
+        {work.kind === 'book' ? 'Книга' : 'Фільм'}
+        {work.year ? `, ${work.year}` : ''}
+      </p>
+      <h2>
+        <Link to={`/works/${work.id}`}>{work.title}</Link>
+      </h2>
       <p className="rating">
         <strong>{work.ratingsCount > 0 ? work.avgRating.toFixed(1) : '—'}</strong>
         <span> / 10 · оцінок: {work.ratingsCount}</span>
@@ -153,15 +230,27 @@ function WorkCard({ work, onRated }: {
           <label>
             Ваша оцінка{' '}
             <select value={score} onChange={(e) => setScore(Number(e.target.value))}>
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
           </label>
-          <button type="submit" className="btn" disabled={busy}>Оцінити</button>
+          <button type="submit" className="btn" disabled={busy}>
+            Оцінити
+          </button>
         </form>
       ) : (
-        <p className="hint"><Link to="/login">Увійдіть</Link>, щоб оцінити</p>
+        <p className="hint">
+          <Link to="/login">Увійдіть</Link>, щоб оцінити
+        </p>
       )}
-      {message && <p role="status" className="hint">{message}</p>}
+      {message && (
+        <p role="status" className="hint">
+          {message}
+        </p>
+      )}
     </article>
   );
 }

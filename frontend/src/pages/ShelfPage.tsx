@@ -21,7 +21,12 @@ export default function ShelfPage() {
   if (status) qs.set('status', status);
   const { data, loading, error } = useFetch<Paged<ShelfItem>>(user ? `/me/shelf?${qs}` : null);
 
-  if (!user) return <p><Link to="/login">Увійдіть</Link>, щоб бачити свої списки.</p>;
+  if (!user)
+    return (
+      <p>
+        <Link to="/login">Увійдіть</Link>, щоб бачити свої списки.
+      </p>
+    );
 
   return (
     <section>
@@ -33,7 +38,10 @@ export default function ShelfPage() {
             type="button"
             className={status === t.value ? 'btn' : 'btn btn-secondary'}
             aria-pressed={status === t.value}
-            onClick={() => { setStatus(t.value); setPage(1); }}
+            onClick={() => {
+              setStatus(t.value);
+              setPage(1);
+            }}
           >
             {t.label}
           </button>
@@ -41,7 +49,11 @@ export default function ShelfPage() {
       </div>
 
       {loading && <p role="status">Завантаження…</p>}
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {!loading && !error && data && data.items.length === 0 && <p>У цьому списку поки нічого немає.</p>}
 
       {data && data.items.length > 0 && (
@@ -49,8 +61,13 @@ export default function ShelfPage() {
           {data.items.map((w) => (
             <li key={w.id}>
               <article className="card">
-                <p className="kind">{w.kind === 'book' ? 'Книга' : 'Фільм'}{w.year ? `, ${w.year}` : ''}</p>
-                <h2><Link to={`/works/${w.id}`}>{w.title}</Link></h2>
+                <p className="kind">
+                  {w.kind === 'book' ? 'Книга' : 'Фільм'}
+                  {w.year ? `, ${w.year}` : ''}
+                </p>
+                <h2>
+                  <Link to={`/works/${w.id}`}>{w.title}</Link>
+                </h2>
                 <p className="hint">{TABS.find((t) => t.value === w.status)?.label}</p>
               </article>
             </li>

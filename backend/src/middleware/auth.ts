@@ -4,12 +4,17 @@ import { config } from '../config';
 import { AppError } from '../errors';
 
 export type Role = 'reader' | 'editor' | 'admin';
-export interface AuthUser { id: number; role: Role }
+export interface AuthUser {
+  id: number;
+  role: Role;
+}
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
-    interface Request { user?: AuthUser }
+    interface Request {
+      user?: AuthUser;
+    }
   }
 }
 
@@ -44,9 +49,11 @@ export const optionalAuth: RequestHandler = (req, _res, next) => {
 };
 
 // Перевірка ролі (для редактора каталогу й адміністратора)
-export const requireRole = (...roles: Role[]): RequestHandler => (req, _res, next) => {
-  if (!req.user || !roles.includes(req.user.role)) {
-    return next(new AppError(403, 'forbidden', 'Недостатньо прав'));
-  }
-  next();
-};
+export const requireRole =
+  (...roles: Role[]): RequestHandler =>
+  (req, _res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return next(new AppError(403, 'forbidden', 'Недостатньо прав'));
+    }
+    next();
+  };

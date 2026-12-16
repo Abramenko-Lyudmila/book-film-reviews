@@ -19,21 +19,30 @@ export function adminRouter(pool: Pool): Router {
   const router = Router();
   router.use(requireAuth, requireRole('admin'));
 
-  router.get('/users', asyncHandler(async (req, res) => {
-    const { q, page, pageSize } = usersQuery.parse(req.query);
-    res.json(await listUsers(pool, q, page, pageSize));
-  }));
+  router.get(
+    '/users',
+    asyncHandler(async (req, res) => {
+      const { q, page, pageSize } = usersQuery.parse(req.query);
+      res.json(await listUsers(pool, q, page, pageSize));
+    }),
+  );
 
-  router.patch('/users/:id/role', asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    const { role } = roleBody.parse(req.body);
-    res.json(await setUserRole(pool, req.user!.id, id, role));
-  }));
+  router.patch(
+    '/users/:id/role',
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      const { role } = roleBody.parse(req.body);
+      res.json(await setUserRole(pool, req.user!.id, id, role));
+    }),
+  );
 
-  router.get('/report', asyncHandler(async (req, res) => {
-    const { days } = reportQuery.parse(req.query);
-    res.json(await activityReport(pool, days));
-  }));
+  router.get(
+    '/report',
+    asyncHandler(async (req, res) => {
+      const { days } = reportQuery.parse(req.query);
+      res.json(await activityReport(pool, days));
+    }),
+  );
 
   return router;
 }

@@ -42,6 +42,12 @@ jobs:
       - name: Бекенд, встановлення пакетів
         working-directory: backend
         run: npm ci
+      - name: Бекенд, лінтер
+        working-directory: backend
+        run: npm run lint
+      - name: Бекенд, перевірка форматування
+        working-directory: backend
+        run: npm run format:check
       - name: Бекенд, перевірка типів
         working-directory: backend
         run: npm run typecheck
@@ -55,6 +61,12 @@ jobs:
       - name: Фронтенд, встановлення пакетів
         working-directory: frontend
         run: npm ci
+      - name: Фронтенд, лінтер
+        working-directory: frontend
+        run: npm run lint
+      - name: Фронтенд, перевірка форматування
+        working-directory: frontend
+        run: npm run format:check
       - name: Фронтенд, перевірка типів і збірка
         working-directory: frontend
         run: npm run build

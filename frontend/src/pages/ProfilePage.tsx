@@ -32,7 +32,12 @@ export default function ProfilePage() {
     }
   }
 
-  if (profile.error) return <p role="alert" className="error">{profile.error}</p>;
+  if (profile.error)
+    return (
+      <p role="alert" className="error">
+        {profile.error}
+      </p>
+    );
   if (!profile.data) return <p role="status">Завантаження…</p>;
   const p = profile.data;
 
@@ -40,19 +45,33 @@ export default function ProfilePage() {
     <section>
       <h1>{p.username}</h1>
       <p className="hint">
-        Рецензій: {p.reviewsCount} · Оцінок: {p.ratingsCount} · Підписників: {p.followersCount} · Підписок: {p.followingCount}
+        Рецензій: {p.reviewsCount} · Оцінок: {p.ratingsCount} · Підписників: {p.followersCount} · Підписок:{' '}
+        {p.followingCount}
       </p>
 
       {user && user.id !== p.id && (
-        <button type="button" className={p.isFollowing ? 'btn btn-secondary' : 'btn'} disabled={busy} onClick={() => toggleFollow(p.isFollowing)}>
+        <button
+          type="button"
+          className={p.isFollowing ? 'btn btn-secondary' : 'btn'}
+          disabled={busy}
+          onClick={() => toggleFollow(p.isFollowing)}
+        >
           {p.isFollowing ? 'Відписатися' : 'Підписатися'}
         </button>
       )}
-      {actionError && <p role="alert" className="error">{actionError}</p>}
+      {actionError && (
+        <p role="alert" className="error">
+          {actionError}
+        </p>
+      )}
 
       <h2>Рецензії</h2>
       {reviews.loading && <p role="status">Завантаження…</p>}
-      {reviews.error && <p role="alert" className="error">{reviews.error}</p>}
+      {reviews.error && (
+        <p role="alert" className="error">
+          {reviews.error}
+        </p>
+      )}
       {reviews.data && reviews.data.items.length === 0 && <p>Рецензій поки немає.</p>}
       {reviews.data && reviews.data.items.length > 0 && (
         <ul className="reviews">
@@ -60,17 +79,25 @@ export default function ProfilePage() {
             <li key={r.id}>
               <article className="card">
                 <p className="kind">
-                  <Link to={`/works/${r.workId}`}>{r.workTitle}</Link> · {new Date(r.createdAt).toLocaleDateString('uk-UA')}
+                  <Link to={`/works/${r.workId}`}>{r.workTitle}</Link> ·{' '}
+                  {new Date(r.createdAt).toLocaleDateString('uk-UA')}
                 </p>
-                {r.body !== null
-                  ? <p className="review-body">{r.body}</p>
-                  : <p className="hint">Рецензія містить спойлери. <Link to={`/works/${r.workId}`}>Відкрити на сторінці твору</Link></p>}
+                {r.body !== null ? (
+                  <p className="review-body">{r.body}</p>
+                ) : (
+                  <p className="hint">
+                    Рецензія містить спойлери.{' '}
+                    <Link to={`/works/${r.workId}`}>Відкрити на сторінці твору</Link>
+                  </p>
+                )}
               </article>
             </li>
           ))}
         </ul>
       )}
-      {reviews.data && <Pager page={page} total={reviews.data.total} pageSize={reviews.data.pageSize} onChange={setPage} />}
+      {reviews.data && (
+        <Pager page={page} total={reviews.data.total} pageSize={reviews.data.pageSize} onChange={setPage} />
+      )}
     </section>
   );
 }

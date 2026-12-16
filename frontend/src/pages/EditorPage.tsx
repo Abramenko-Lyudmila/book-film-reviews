@@ -8,7 +8,11 @@ import type { Author, Genre } from '../types';
 export default function EditorPage() {
   const { user } = useAuth();
   if (!user || (user.role !== 'editor' && user.role !== 'admin')) {
-    return <p role="alert" className="error">Ця сторінка доступна лише редакторам каталогу.</p>;
+    return (
+      <p role="alert" className="error">
+        Ця сторінка доступна лише редакторам каталогу.
+      </p>
+    );
   }
   return (
     <section>
@@ -33,7 +37,9 @@ function NewWorkForm() {
   const [genreIds, setGenreIds] = useState<number[]>([]);
   const [chosen, setChosen] = useState<Author[]>([]);
   const [query, setQuery] = useState('');
-  const found = useFetch<Author[]>(query.trim().length >= 2 ? `/authors?q=${encodeURIComponent(query.trim())}` : null);
+  const found = useFetch<Author[]>(
+    query.trim().length >= 2 ? `/authors?q=${encodeURIComponent(query.trim())}` : null,
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; workId?: number; isError?: boolean } | null>(null);
 
@@ -49,7 +55,8 @@ function NewWorkForm() {
       const res = await api<{ id: number }>('/works', {
         method: 'POST',
         body: {
-          kind, title,
+          kind,
+          title,
           description: description || null,
           year: /^\d{4}$/.test(year) ? Number(year) : null,
           genreIds,
@@ -57,7 +64,12 @@ function NewWorkForm() {
         },
       });
       setMessage({ text: 'Твір створено.', workId: res.id });
-      setTitle(''); setYear(''); setDescription(''); setGenreIds([]); setChosen([]); setQuery('');
+      setTitle('');
+      setYear('');
+      setDescription('');
+      setGenreIds([]);
+      setChosen([]);
+      setQuery('');
     } catch (err) {
       setMessage({ text: errText(err, 'Не вдалося створити твір'), isError: true });
     } finally {
@@ -68,21 +80,37 @@ function NewWorkForm() {
   return (
     <form onSubmit={submit} className="form narrow">
       <h2>Новий твір</h2>
-      <label>Тип
+      <label>
+        Тип
         <select value={kind} onChange={(e) => setKind(e.target.value as 'book' | 'film')}>
           <option value="book">Книга</option>
           <option value="film">Фільм</option>
         </select>
       </label>
-      <label>Назва<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} /></label>
-      <label>Рік<input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" maxLength={4} /></label>
-      <label>Опис<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={5000} /></label>
+      <label>
+        Назва
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} />
+      </label>
+      <label>
+        Рік
+        <input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" maxLength={4} />
+      </label>
+      <label>
+        Опис
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          maxLength={5000}
+        />
+      </label>
 
       <fieldset>
         <legend>Жанри</legend>
         {genres.data?.map((g) => (
           <label key={g.id} className="check">
-            <input type="checkbox" checked={genreIds.includes(g.id)} onChange={() => toggleGenre(g.id)} /> {g.name}
+            <input type="checkbox" checked={genreIds.includes(g.id)} onChange={() => toggleGenre(g.id)} />{' '}
+            {g.name}
           </label>
         ))}
       </fieldset>
@@ -94,22 +122,35 @@ function NewWorkForm() {
             {chosen.map((a) => (
               <li key={a.id}>
                 {a.name}{' '}
-                <button type="button" className="link" onClick={() => setChosen(chosen.filter((c) => c.id !== a.id))}>×</button>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => setChosen(chosen.filter((c) => c.id !== a.id))}
+                >
+                  ×
+                </button>
               </li>
             ))}
           </ul>
         )}
-        <label>Пошук автора (від 2 літер)
+        <label>
+          Пошук автора (від 2 літер)
           <input value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        {found.data && found.data.length === 0 && <p className="hint">Нічого не знайдено. Створіть автора нижче.</p>}
+        {found.data && found.data.length === 0 && (
+          <p className="hint">Нічого не знайдено. Створіть автора нижче.</p>
+        )}
         {found.data && found.data.length > 0 && (
           <ul className="chips">
-            {found.data.filter((a) => !chosen.some((c) => c.id === a.id)).map((a) => (
-              <li key={a.id}>
-                <button type="button" className="link" onClick={() => setChosen([...chosen, a])}>+ {a.name}</button>
-              </li>
-            ))}
+            {found.data
+              .filter((a) => !chosen.some((c) => c.id === a.id))
+              .map((a) => (
+                <li key={a.id}>
+                  <button type="button" className="link" onClick={() => setChosen([...chosen, a])}>
+                    + {a.name}
+                  </button>
+                </li>
+              ))}
           </ul>
         )}
       </fieldset>
@@ -119,7 +160,9 @@ function NewWorkForm() {
           {message.text} {message.workId && <Link to={`/works/${message.workId}`}>Відкрити</Link>}
         </p>
       )}
-      <button type="submit" className="btn" disabled={busy}>Створити твір</button>
+      <button type="submit" className="btn" disabled={busy}>
+        Створити твір
+      </button>
     </form>
   );
 }
@@ -141,7 +184,9 @@ function NewAuthorForm() {
         body: { name, bio: bio || null, birthYear: /^\d{4}$/.test(birthYear) ? Number(birthYear) : null },
       });
       setMessage({ text: `Автора «${a.name}» створено.` });
-      setName(''); setBio(''); setBirthYear('');
+      setName('');
+      setBio('');
+      setBirthYear('');
     } catch (err) {
       setMessage({ text: errText(err, 'Не вдалося створити автора'), isError: true });
     } finally {
@@ -152,11 +197,31 @@ function NewAuthorForm() {
   return (
     <form onSubmit={submit} className="form narrow">
       <h2>Новий автор</h2>
-      <label>Ім’я<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} /></label>
-      <label>Рік народження<input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} inputMode="numeric" maxLength={4} /></label>
-      <label>Біографія<textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} maxLength={5000} /></label>
-      {message && <p role={message.isError ? 'alert' : 'status'} className={message.isError ? 'error' : 'hint'}>{message.text}</p>}
-      <button type="submit" className="btn" disabled={busy}>Створити автора</button>
+      <label>
+        Ім’я
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} />
+      </label>
+      <label>
+        Рік народження
+        <input
+          value={birthYear}
+          onChange={(e) => setBirthYear(e.target.value)}
+          inputMode="numeric"
+          maxLength={4}
+        />
+      </label>
+      <label>
+        Біографія
+        <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} maxLength={5000} />
+      </label>
+      {message && (
+        <p role={message.isError ? 'alert' : 'status'} className={message.isError ? 'error' : 'hint'}>
+          {message.text}
+        </p>
+      )}
+      <button type="submit" className="btn" disabled={busy}>
+        Створити автора
+      </button>
     </form>
   );
 }
@@ -178,7 +243,8 @@ function MergeForm() {
         body: { duplicateId: Number(duplicate) },
       });
       setMessage({ text: `Готово. Твір №${r.id}: рейтинг ${r.avgRating}, оцінок ${r.ratingsCount}.` });
-      setTarget(''); setDuplicate('');
+      setTarget('');
+      setDuplicate('');
     } catch (err) {
       setMessage({ text: errText(err, 'Не вдалося злити твори'), isError: true });
     } finally {
@@ -190,10 +256,27 @@ function MergeForm() {
     <form onSubmit={submit} className="form narrow">
       <h2>Злиття дублікатів</h2>
       <p className="hint">Номер твору видно в адресі його сторінки, наприклад /works/123.</p>
-      <label>Основний твір (№)<input value={target} onChange={(e) => setTarget(e.target.value)} required inputMode="numeric" /></label>
-      <label>Дублікат (№, буде видалений)<input value={duplicate} onChange={(e) => setDuplicate(e.target.value)} required inputMode="numeric" /></label>
-      {message && <p role={message.isError ? 'alert' : 'status'} className={message.isError ? 'error' : 'hint'}>{message.text}</p>}
-      <button type="submit" className="btn" disabled={busy}>Злити</button>
+      <label>
+        Основний твір (№)
+        <input value={target} onChange={(e) => setTarget(e.target.value)} required inputMode="numeric" />
+      </label>
+      <label>
+        Дублікат (№, буде видалений)
+        <input
+          value={duplicate}
+          onChange={(e) => setDuplicate(e.target.value)}
+          required
+          inputMode="numeric"
+        />
+      </label>
+      {message && (
+        <p role={message.isError ? 'alert' : 'status'} className={message.isError ? 'error' : 'hint'}>
+          {message.text}
+        </p>
+      )}
+      <button type="submit" className="btn" disabled={busy}>
+        Злити
+      </button>
     </form>
   );
 }

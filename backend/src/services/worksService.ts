@@ -37,7 +37,9 @@ export async function listWorks(pool: Pool, p: ListWorksParams) {
 
   if (p.genreId !== undefined) {
     params.push(p.genreId);
-    where.push(`EXISTS (SELECT 1 FROM work_genres wg WHERE wg.work_id = w.id AND wg.genre_id = $${params.length})`);
+    where.push(
+      `EXISTS (SELECT 1 FROM work_genres wg WHERE wg.work_id = w.id AND wg.genre_id = $${params.length})`,
+    );
   }
   if (p.year !== undefined) {
     params.push(p.year);
