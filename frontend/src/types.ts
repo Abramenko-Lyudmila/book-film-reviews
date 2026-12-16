@@ -114,3 +114,24 @@ export interface CollectionWork extends WorkItem {
 export interface CollectionDetail extends CollectionSummary {
   works: CollectionWork[];
 }
+
+export interface Author {
+  id: number;
+  name: string;
+}
+
+export interface AdminUser {
+  id: number;
+  username: string;
+  email: string;
+  role: 'reader' | 'editor' | 'admin';
+  createdAt: string;
+}
+
+export interface ActivityReport {
+  days: number;
+  totals: { users: number; works: number; ratings: number; reviews: number; hiddenReviews: number };
+  daily: { day: string; users: number; ratings: number; reviews: number }[];
+  topWorks: { id: number; title: string; ratingsCount: number; avgRating: number }[];
+  topReviewers: { id: number; username: string; reviews: number }[];
+}
