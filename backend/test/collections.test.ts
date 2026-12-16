@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pool } from '../src/db';
 import {
-  addWork, createCollection, getCollection, moveWork, removeWork, updateCollection,
+  addWork,
+  createCollection,
+  getCollection,
+  moveWork,
+  removeWork,
+  updateCollection,
 } from '../src/services/collectionsService';
 
 // Інтеграційний тест порядку творів у добірці. Потрібна запущена база з міграціями.
@@ -22,13 +27,18 @@ beforeAll(async () => {
       `INSERT INTO users (email, username, password_hash) VALUES ($1, $2, 'x') RETURNING id`,
       [`${tag}_${name}@test.local`, `${tag}_${name}`],
     );
-    if (name === 'owner') ownerId = u.rows[0].id; else strangerId = u.rows[0].id;
+    if (name === 'owner') ownerId = u.rows[0].id;
+    else strangerId = u.rows[0].id;
   }
   for (let i = 0; i < 3; i++) {
-    const w = await pool.query(`INSERT INTO works (kind, title, year) VALUES ('book', $1, 2000) RETURNING id`, [`${tag}_${i}`]);
+    const w = await pool.query(
+      `INSERT INTO works (kind, title, year) VALUES ('book', $1, 2000) RETURNING id`,
+      [`${tag}_${i}`],
+    );
     workIds.push(w.rows[0].id);
   }
-  collectionId = (await createCollection(pool, ownerId, { title: tag, description: null, isPublic: true })).id;
+  collectionId = (await createCollection(pool, ownerId, { title: tag, description: null, isPublic: true }))
+    .id;
 });
 
 afterAll(async () => {
@@ -59,7 +69,9 @@ describe('добірка з порядковими номерами', () => {
   });
 
   it('одночасне додавання трьох творів дає номери рівно 1, 2, 3', async () => {
-    const other = (await createCollection(pool, ownerId, { title: `${tag}_2`, description: null, isPublic: false })).id;
+    const other = (
+      await createCollection(pool, ownerId, { title: `${tag}_2`, description: null, isPublic: false })
+    ).id;
     await Promise.all(workIds.map((w) => addWork(pool, ownerId, other, w)));
     const { positions } = await order(other);
     expect(positions).toEqual([1, 2, 3]);
@@ -67,7 +79,9 @@ describe('добірка з порядковими номерами', () => {
 
   it('чужий користувач не може змінити добірку: 404, як ніби її немає', async () => {
     await expect(addWork(pool, strangerId, collectionId, workIds[0])).rejects.toMatchObject({ status: 404 });
-    await expect(updateCollection(pool, strangerId, collectionId, { title: 'зламано' })).rejects.toMatchObject({ status: 404 });
+    await expect(
+      updateCollection(pool, strangerId, collectionId, { title: 'зламано' }),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('приватна добірка невидима для чужого користувача', async () => {

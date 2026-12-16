@@ -15,14 +15,22 @@ const authorBody = z.object({
 export function authorsRouter(pool: Pool): Router {
   const router = Router();
 
-  router.get('/', asyncHandler(async (req, res) => {
-    const { q } = searchQuery.parse(req.query);
-    res.json(await searchAuthors(pool, q));
-  }));
+  router.get(
+    '/',
+    asyncHandler(async (req, res) => {
+      const { q } = searchQuery.parse(req.query);
+      res.json(await searchAuthors(pool, q));
+    }),
+  );
 
-  router.post('/', requireAuth, requireRole('editor', 'admin'), asyncHandler(async (req, res) => {
-    res.status(201).json(await createAuthor(pool, authorBody.parse(req.body)));
-  }));
+  router.post(
+    '/',
+    requireAuth,
+    requireRole('editor', 'admin'),
+    asyncHandler(async (req, res) => {
+      res.status(201).json(await createAuthor(pool, authorBody.parse(req.body)));
+    }),
+  );
 
   return router;
 }

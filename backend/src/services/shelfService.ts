@@ -2,7 +2,9 @@ import type { Pool } from 'pg';
 import { AppError } from '../errors';
 
 export type ShelfStatus = 'read' | 'reading' | 'want_to_read';
-interface PgError { code?: string }
+interface PgError {
+  code?: string;
+}
 
 // Один твір може бути лише в одному списку користувача: PRIMARY KEY (user_id, work_id)
 export async function setShelf(pool: Pool, userId: number, workId: number, status: ShelfStatus) {
@@ -26,7 +28,13 @@ export async function removeShelf(pool: Pool, userId: number, workId: number) {
   await pool.query('DELETE FROM shelf_items WHERE user_id = $1 AND work_id = $2', [userId, workId]);
 }
 
-export async function listShelf(pool: Pool, userId: number, status: ShelfStatus | undefined, page: number, pageSize: number) {
+export async function listShelf(
+  pool: Pool,
+  userId: number,
+  status: ShelfStatus | undefined,
+  page: number,
+  pageSize: number,
+) {
   const params: unknown[] = [userId];
   let where = 'si.user_id = $1';
   if (status) {

@@ -24,10 +24,9 @@ async function storedStats(id: number) {
 }
 
 beforeAll(async () => {
-  const w = await pool.query(
-    `INSERT INTO works (kind, title, year) VALUES ('book', $1, 2000) RETURNING id`,
-    [tag],
-  );
+  const w = await pool.query(`INSERT INTO works (kind, title, year) VALUES ('book', $1, 2000) RETURNING id`, [
+    tag,
+  ]);
   workId = w.rows[0].id;
   for (let i = 0; i < N; i++) {
     const u = await pool.query(
@@ -57,11 +56,12 @@ describe('виставлення оцінки', () => {
 
   it('один користувач надсилає 10 оцінок одночасно: лишається одна, дубля немає', async () => {
     const user = userIds[0];
-    await Promise.all(
-      Array.from({ length: 10 }, (_, i) => setRating(pool, user, workId, (i % 10) + 1)),
-    );
+    await Promise.all(Array.from({ length: 10 }, (_, i) => setRating(pool, user, workId, (i % 10) + 1)));
 
-    const own = await pool.query('SELECT COUNT(*)::int AS c FROM ratings WHERE user_id = $1 AND work_id = $2', [user, workId]);
+    const own = await pool.query(
+      'SELECT COUNT(*)::int AS c FROM ratings WHERE user_id = $1 AND work_id = $2',
+      [user, workId],
+    );
     expect(own.rows[0].c).toBe(1);
 
     const stored = await storedStats(workId);

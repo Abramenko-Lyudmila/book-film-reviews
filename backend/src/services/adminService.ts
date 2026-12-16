@@ -1,7 +1,9 @@
 import type { Pool } from 'pg';
 import { AppError } from '../errors';
 
-interface PgError { code?: string }
+interface PgError {
+  code?: string;
+}
 
 export async function createGenre(pool: Pool, name: string) {
   try {
@@ -42,14 +44,19 @@ export async function listUsers(pool: Pool, q: string | undefined, page: number,
 }
 
 // Зміна ролі. Адміністратор не може змінити роль собі, щоб випадково не втратити доступ.
-export async function setUserRole(pool: Pool, actorId: number, userId: number, role: 'reader' | 'editor' | 'admin') {
+export async function setUserRole(
+  pool: Pool,
+  actorId: number,
+  userId: number,
+  role: 'reader' | 'editor' | 'admin',
+) {
   if (actorId === userId) {
     throw new AppError(400, 'cannot-change-own-role', 'Не можна змінити власну роль');
   }
-  const res = await pool.query(
-    'UPDATE users SET role = $2 WHERE id = $1 RETURNING id, username, role',
-    [userId, role],
-  );
+  const res = await pool.query('UPDATE users SET role = $2 WHERE id = $1 RETURNING id, username, role', [
+    userId,
+    role,
+  ]);
   if (res.rowCount === 0) throw new AppError(404, 'user-not-found', 'Користувача не знайдено');
   return res.rows[0];
 }

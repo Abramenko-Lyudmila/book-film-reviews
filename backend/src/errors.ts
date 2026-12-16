@@ -25,9 +25,14 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   let errors: unknown;
 
   if (err instanceof AppError) {
-    status = err.status; type = err.type; title = err.title; detail = err.message;
+    status = err.status;
+    type = err.type;
+    title = err.title;
+    detail = err.message;
   } else if (err instanceof ZodError) {
-    status = 400; type = 'validation-error'; title = 'Некоректні вхідні дані';
+    status = 400;
+    type = 'validation-error';
+    title = 'Некоректні вхідні дані';
     errors = err.issues.map((i) => ({ field: i.path.join('.'), message: i.message }));
   } else {
     // Деталі 500-ї помилки (і стектрейс) не віддаємо клієнту, тільки в лог

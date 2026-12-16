@@ -13,8 +13,13 @@ async function main() {
        applied_at timestamptz NOT NULL DEFAULT now()
      )`,
   );
-  const done = new Set((await pool.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name as string));
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+  const done = new Set(
+    (await pool.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name as string),
+  );
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
 
   for (const file of files) {
     if (done.has(file)) continue;

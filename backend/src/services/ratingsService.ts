@@ -35,7 +35,11 @@ export async function setRating(pool: Pool, userId: number, workId: number, scor
     );
 
     await client.query('COMMIT');
-    return { score, avgRating: Number(upd.rows[0].avgRating), ratingsCount: upd.rows[0].ratingsCount as number };
+    return {
+      score,
+      avgRating: Number(upd.rows[0].avgRating),
+      ratingsCount: upd.rows[0].ratingsCount as number,
+    };
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;

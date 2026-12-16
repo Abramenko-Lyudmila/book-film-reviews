@@ -19,7 +19,9 @@ export default function App() {
     <>
       <header className="site-header">
         <div className="container bar">
-          <Link to="/" className="brand">Спільнота рецензій</Link>
+          <Link to="/" className="brand">
+            Спільнота рецензій
+          </Link>
           <nav aria-label="Основна навігація">
             <Link to="/collections">Добірки</Link>
             {user ? (
@@ -29,11 +31,17 @@ export default function App() {
                 {(user.role === 'editor' || user.role === 'admin') && <Link to="/editor">Редактор</Link>}
                 {user.role === 'admin' && <Link to="/admin">Адмін</Link>}
                 <Link to="/me/feed">Стрічка</Link>
-                <Link to={`/users/${user.id}`} className="user-name">{user.username}</Link>
-                <button type="button" className="btn btn-secondary" onClick={logout}>Вийти</button>
+                <Link to={`/users/${user.id}`} className="user-name">
+                  {user.username}
+                </Link>
+                <button type="button" className="btn btn-secondary" onClick={logout}>
+                  Вийти
+                </button>
               </>
             ) : (
-              <Link to="/login" className="btn">Увійти</Link>
+              <Link to="/login" className="btn">
+                Увійти
+              </Link>
             )}
           </nav>
         </div>

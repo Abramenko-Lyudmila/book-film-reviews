@@ -15,7 +15,12 @@ export default function MyCollectionsPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (!user) return <p><Link to="/login">Увійдіть</Link>, щоб керувати добірками.</p>;
+  if (!user)
+    return (
+      <p>
+        <Link to="/login">Увійдіть</Link>, щоб керувати добірками.
+      </p>
+    );
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -44,26 +49,45 @@ export default function MyCollectionsPage() {
         </label>
         <label>
           Опис
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={2000} />
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            maxLength={2000}
+          />
         </label>
         <label className="check">
           <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
           Публічна (видна всім)
         </label>
-        {formError && <p role="alert" className="error">{formError}</p>}
-        <button type="submit" className="btn" disabled={busy}>Створити</button>
+        {formError && (
+          <p role="alert" className="error">
+            {formError}
+          </p>
+        )}
+        <button type="submit" className="btn" disabled={busy}>
+          Створити
+        </button>
       </form>
 
       {loading && <p role="status">Завантаження…</p>}
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {!loading && !error && data && data.length === 0 && <p>У вас ще немає добірок.</p>}
       {data && data.length > 0 && (
         <ul className="grid">
           {data.map((c) => (
             <li key={c.id}>
               <article className="card">
-                <h2><Link to={`/collections/${c.id}`}>{c.title}</Link></h2>
-                <p className="kind">{c.isPublic ? 'Публічна' : 'Приватна'} · творів: {c.worksCount}</p>
+                <h2>
+                  <Link to={`/collections/${c.id}`}>{c.title}</Link>
+                </h2>
+                <p className="kind">
+                  {c.isPublic ? 'Публічна' : 'Приватна'} · творів: {c.worksCount}
+                </p>
               </article>
             </li>
           ))}

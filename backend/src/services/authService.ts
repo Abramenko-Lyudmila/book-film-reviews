@@ -4,9 +4,16 @@ import type { Pool } from 'pg';
 import { config } from '../config';
 import { AppError } from '../errors';
 
-export interface RegisterInput { email: string; username: string; password: string }
+export interface RegisterInput {
+  email: string;
+  username: string;
+  password: string;
+}
 
-interface PgError { code?: string; constraint?: string }
+interface PgError {
+  code?: string;
+  constraint?: string;
+}
 
 export async function register(pool: Pool, input: RegisterInput) {
   // Пароль зберігається лише у вигляді хешу (bcrypt)

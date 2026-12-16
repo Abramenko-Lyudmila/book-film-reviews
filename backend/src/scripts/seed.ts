@@ -40,7 +40,13 @@ async function main() {
          FROM unnest($1::text[], $2::text[], $3::text[], $4::int[], $5::int[])
               WITH ORDINALITY AS x(k, t, de, y, dg, ord)
         ORDER BY ord`,
-      [d.works.map((w) => w.kind), d.works.map((w) => w.title), d.works.map((w) => w.description), d.works.map((w) => w.year), d.works.map((w) => w.daysAgo)],
+      [
+        d.works.map((w) => w.kind),
+        d.works.map((w) => w.title),
+        d.works.map((w) => w.description),
+        d.works.map((w) => w.year),
+        d.works.map((w) => w.daysAgo),
+      ],
     );
 
     await client.query(
@@ -59,7 +65,13 @@ async function main() {
       `INSERT INTO reviews (user_id, work_id, body, has_spoilers, created_at)
        SELECT u, w, b, s, now() - make_interval(days => dg)
          FROM unnest($1::int[], $2::int[], $3::text[], $4::boolean[], $5::int[]) AS t(u, w, b, s, dg)`,
-      [d.reviews.map((x) => x.userId), d.reviews.map((x) => x.workId), d.reviews.map((x) => x.body), d.reviews.map((x) => x.hasSpoilers), d.reviews.map((x) => x.daysAgo)],
+      [
+        d.reviews.map((x) => x.userId),
+        d.reviews.map((x) => x.workId),
+        d.reviews.map((x) => x.body),
+        d.reviews.map((x) => x.hasSpoilers),
+        d.reviews.map((x) => x.daysAgo),
+      ],
     );
 
     // Середній рейтинг і кількість оцінок рахуємо з фактичних оцінок
@@ -71,7 +83,9 @@ async function main() {
     );
 
     await client.query('COMMIT');
-    console.log(`Готово: ${d.users.length} користувачів, ${d.authors.length} авторів, ${d.works.length} творів, ${d.ratings.length} оцінок, ${d.reviews.length} рецензій.`);
+    console.log(
+      `Готово: ${d.users.length} користувачів, ${d.authors.length} авторів, ${d.works.length} творів, ${d.ratings.length} оцінок, ${d.reviews.length} рецензій.`,
+    );
     console.log('Вхід: reader@example.com / editor@example.com / admin@example.com, пароль password123');
   } catch (e) {
     await client.query('ROLLBACK');

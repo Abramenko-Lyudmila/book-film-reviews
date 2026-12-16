@@ -23,7 +23,9 @@ export function useFetch<T>(path: string | null, reloadKey = 0) {
         if ((e as Error).name === 'AbortError') return;
         setError(e instanceof ApiError ? e.title : 'Не вдалося завантажити дані');
       })
-      .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
     return () => ctrl.abort();
   }, [path, reloadKey]);
 

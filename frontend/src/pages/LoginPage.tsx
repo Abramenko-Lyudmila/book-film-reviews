@@ -41,23 +41,49 @@ export default function LoginPage() {
       <form onSubmit={submit} className="form">
         <label>
           Пошта
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+          />
         </label>
         {mode === 'register' && (
           <label>
             Ім’я користувача
-            <input value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} maxLength={50} autoComplete="username" />
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              minLength={3}
+              maxLength={50}
+              autoComplete="username"
+            />
           </label>
         )}
         <label>
           Пароль
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'register' ? 8 : 1} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={mode === 'register' ? 8 : 1}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          />
         </label>
 
         {error && (
           <div role="alert" className="error">
             <p>{error}</p>
-            {details.length > 0 && <ul>{details.map((d) => <li key={d}>{d}</li>)}</ul>}
+            {details.length > 0 && (
+              <ul>
+                {details.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -66,7 +92,15 @@ export default function LoginPage() {
         </button>
       </form>
       <p>
-        <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); setDetails([]); }}>
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setMode(mode === 'login' ? 'register' : 'login');
+            setError(null);
+            setDetails([]);
+          }}
+        >
           {mode === 'login' ? 'Немає акаунта? Зареєструватися' : 'Вже є акаунт? Увійти'}
         </button>
       </p>

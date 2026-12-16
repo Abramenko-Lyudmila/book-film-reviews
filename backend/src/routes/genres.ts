@@ -12,26 +12,44 @@ export function genresRouter(pool: Pool): Router {
   const router = Router();
 
   // Список жанрів публічний (потрібен для фільтра в каталозі)
-  router.get('/', asyncHandler(async (_req, res) => {
-    const result = await pool.query('SELECT id, name FROM genres ORDER BY name');
-    res.json(result.rows);
-  }));
+  router.get(
+    '/',
+    asyncHandler(async (_req, res) => {
+      const result = await pool.query('SELECT id, name FROM genres ORDER BY name');
+      res.json(result.rows);
+    }),
+  );
 
   // Керування жанрами: лише адміністратор
-  router.post('/', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
-    res.status(201).json(await createGenre(pool, genreBody.parse(req.body).name));
-  }));
+  router.post(
+    '/',
+    requireAuth,
+    requireRole('admin'),
+    asyncHandler(async (req, res) => {
+      res.status(201).json(await createGenre(pool, genreBody.parse(req.body).name));
+    }),
+  );
 
-  router.patch('/:id', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    res.json(await renameGenre(pool, id, genreBody.parse(req.body).name));
-  }));
+  router.patch(
+    '/:id',
+    requireAuth,
+    requireRole('admin'),
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      res.json(await renameGenre(pool, id, genreBody.parse(req.body).name));
+    }),
+  );
 
-  router.delete('/:id', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
-    const { id } = idParam.parse(req.params);
-    await deleteGenre(pool, id);
-    res.status(204).end();
-  }));
+  router.delete(
+    '/:id',
+    requireAuth,
+    requireRole('admin'),
+    asyncHandler(async (req, res) => {
+      const { id } = idParam.parse(req.params);
+      await deleteGenre(pool, id);
+      res.status(204).end();
+    }),
+  );
 
   return router;
 }

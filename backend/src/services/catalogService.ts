@@ -1,7 +1,9 @@
 import type { Pool, PoolClient } from 'pg';
 import { AppError } from '../errors';
 
-interface PgError { code?: string }
+interface PgError {
+  code?: string;
+}
 
 async function withTx<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
@@ -39,10 +41,16 @@ async function setLinks(c: PoolClient, workId: number, genreIds: number[], autho
   await c.query('DELETE FROM work_genres WHERE work_id = $1', [workId]);
   await c.query('DELETE FROM work_authors WHERE work_id = $1', [workId]);
   if (genreIds.length > 0) {
-    await c.query('INSERT INTO work_genres (work_id, genre_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING', [workId, genreIds]);
+    await c.query(
+      'INSERT INTO work_genres (work_id, genre_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING',
+      [workId, genreIds],
+    );
   }
   if (authorIds.length > 0) {
-    await c.query('INSERT INTO work_authors (work_id, author_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING', [workId, authorIds]);
+    await c.query(
+      'INSERT INTO work_authors (work_id, author_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING',
+      [workId, authorIds],
+    );
   }
 }
 
@@ -89,13 +97,19 @@ export async function updateWork(pool: Pool, id: number, patch: WorkPatch) {
       if (patch.genreIds !== undefined) {
         await c.query('DELETE FROM work_genres WHERE work_id = $1', [id]);
         if (patch.genreIds.length > 0) {
-          await c.query('INSERT INTO work_genres (work_id, genre_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING', [id, patch.genreIds]);
+          await c.query(
+            'INSERT INTO work_genres (work_id, genre_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING',
+            [id, patch.genreIds],
+          );
         }
       }
       if (patch.authorIds !== undefined) {
         await c.query('DELETE FROM work_authors WHERE work_id = $1', [id]);
         if (patch.authorIds.length > 0) {
-          await c.query('INSERT INTO work_authors (work_id, author_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING', [id, patch.authorIds]);
+          await c.query(
+            'INSERT INTO work_authors (work_id, author_id) SELECT $1, UNNEST($2::int[]) ON CONFLICT DO NOTHING',
+            [id, patch.authorIds],
+          );
         }
       }
     });
@@ -105,7 +119,10 @@ export async function updateWork(pool: Pool, id: number, patch: WorkPatch) {
   return { id };
 }
 
-export async function createAuthor(pool: Pool, input: { name: string; bio: string | null; birthYear: number | null }) {
+export async function createAuthor(
+  pool: Pool,
+  input: { name: string; bio: string | null; birthYear: number | null },
+) {
   const res = await pool.query(
     'INSERT INTO authors (name, bio, birth_year) VALUES ($1, $2, $3) RETURNING id, name',
     [input.name, input.bio, input.birthYear],
@@ -130,7 +147,9 @@ export async function mergeWorks(pool: Pool, targetId: number, duplicateId: numb
   }
   return withTx(pool, async (c) => {
     // Блокуємо обидва твори в порядку зростання id: так два паралельні злиття не заблокують одне одного
-    const locked = await c.query('SELECT id FROM works WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE', [[targetId, duplicateId]]);
+    const locked = await c.query('SELECT id FROM works WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE', [
+      [targetId, duplicateId],
+    ]);
     if (locked.rowCount !== 2) throw new AppError(404, 'work-not-found', 'Один із творів не знайдено');
 
     // Оцінки: якщо користувач оцінив обидва твори, лишається оцінка основного
@@ -151,8 +170,14 @@ export async function mergeWorks(pool: Pool, targetId: number, duplicateId: numb
     await c.query('UPDATE shelf_items SET work_id = $1 WHERE work_id = $2', [targetId, duplicateId]);
 
     // Жанри й автори об'єднуються
-    await c.query('INSERT INTO work_genres (work_id, genre_id) SELECT $1, genre_id FROM work_genres WHERE work_id = $2 ON CONFLICT DO NOTHING', [targetId, duplicateId]);
-    await c.query('INSERT INTO work_authors (work_id, author_id) SELECT $1, author_id FROM work_authors WHERE work_id = $2 ON CONFLICT DO NOTHING', [targetId, duplicateId]);
+    await c.query(
+      'INSERT INTO work_genres (work_id, genre_id) SELECT $1, genre_id FROM work_genres WHERE work_id = $2 ON CONFLICT DO NOTHING',
+      [targetId, duplicateId],
+    );
+    await c.query(
+      'INSERT INTO work_authors (work_id, author_id) SELECT $1, author_id FROM work_authors WHERE work_id = $2 ON CONFLICT DO NOTHING',
+      [targetId, duplicateId],
+    );
 
     // Добірки: якщо в добірці є обидва твори, дубліката прибираємо й зсуваємо нумерацію; інакше замінюємо id
     const dup = await c.query(

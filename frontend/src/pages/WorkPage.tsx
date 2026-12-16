@@ -42,17 +42,25 @@ export default function WorkPage() {
     return () => ctrl.abort();
   }, [workId, reload]);
 
-  if (workError) return <p role="alert" className="error">{workError}</p>;
+  if (workError)
+    return (
+      <p role="alert" className="error">
+        {workError}
+      </p>
+    );
   if (!work) return <p role="status">Завантаження…</p>;
 
   const canModerate = user?.role === 'editor' || user?.role === 'admin';
 
   return (
     <article>
-      <p><Link to="/">← До каталогу</Link></p>
+      <p>
+        <Link to="/">← До каталогу</Link>
+      </p>
       <h1>{work.title}</h1>
       <p className="kind">
-        {work.kind === 'book' ? 'Книга' : 'Фільм'}{work.year ? `, ${work.year}` : ''}
+        {work.kind === 'book' ? 'Книга' : 'Фільм'}
+        {work.year ? `, ${work.year}` : ''}
         {work.authors.length > 0 && ` · ${work.authors.join(', ')}`}
       </p>
       {work.genres.length > 0 && <p className="kind">Жанри: {work.genres.join(', ')}</p>}
@@ -71,10 +79,16 @@ export default function WorkPage() {
         {user ? (
           <ReviewForm workId={workId} onCreated={() => setReload((n) => n + 1)} />
         ) : (
-          <p className="hint"><Link to="/login">Увійдіть</Link>, щоб написати рецензію</p>
+          <p className="hint">
+            <Link to="/login">Увійдіть</Link>, щоб написати рецензію
+          </p>
         )}
 
-        {reviewsError && <p role="alert" className="error">{reviewsError}</p>}
+        {reviewsError && (
+          <p role="alert" className="error">
+            {reviewsError}
+          </p>
+        )}
         {!reviewsError && !reviews && <p role="status">Завантаження рецензій…</p>}
         {reviews && reviews.items.length === 0 && <p>Рецензій поки немає.</p>}
         {reviews && reviews.items.length > 0 && (
@@ -117,19 +131,36 @@ function ReviewForm({ workId, onCreated }: { workId: number; onCreated: () => vo
     <form onSubmit={submit} className="form">
       <label>
         Ваша рецензія
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} required minLength={10} maxLength={5000} rows={5} />
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          required
+          minLength={10}
+          maxLength={5000}
+          rows={5}
+        />
       </label>
       <label className="check">
         <input type="checkbox" checked={hasSpoilers} onChange={(e) => setHasSpoilers(e.target.checked)} />
         Містить спойлери
       </label>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button type="submit" className="btn" disabled={busy}>Опублікувати</button>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn" disabled={busy}>
+        Опублікувати
+      </button>
     </form>
   );
 }
 
-function ReviewCard({ review, canModerate, onHidden }: {
+function ReviewCard({
+  review,
+  canModerate,
+  onHidden,
+}: {
   review: ReviewItem;
   canModerate: boolean;
   onHidden: () => void;
@@ -166,18 +197,29 @@ function ReviewCard({ review, canModerate, onHidden }: {
 
   return (
     <article className="card">
-      <p className="kind"><Link to={`/users/${review.authorId}`}>{review.author}</Link> · {new Date(review.createdAt).toLocaleDateString('uk-UA')}</p>
+      <p className="kind">
+        <Link to={`/users/${review.authorId}`}>{review.author}</Link> ·{' '}
+        {new Date(review.createdAt).toLocaleDateString('uk-UA')}
+      </p>
       {body !== null ? (
         <p className="review-body">{body}</p>
       ) : (
         <div className="spoiler">
           <p>Ця рецензія містить спойлери.</p>
-          <button type="button" className="btn btn-secondary" onClick={reveal} disabled={busy}>Показати</button>
+          <button type="button" className="btn btn-secondary" onClick={reveal} disabled={busy}>
+            Показати
+          </button>
         </div>
       )}
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {canModerate && (
-        <button type="button" className="link" onClick={hide} disabled={busy}>Приховати рецензію</button>
+        <button type="button" className="link" onClick={hide} disabled={busy}>
+          Приховати рецензію
+        </button>
       )}
     </article>
   );
@@ -223,7 +265,11 @@ function ShelfControl({ workId, initial }: { workId: number; initial: ShelfStatu
           {SHELF_LABELS[s]}
         </button>
       ))}
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -236,7 +282,11 @@ function AddToCollection({ workId }: { workId: number }) {
   const [message, setMessage] = useState<string | null>(null);
 
   if (!data || data.length === 0) {
-    return <p className="hint">У вас ще немає добірок. <Link to="/me/collections">Створити</Link></p>;
+    return (
+      <p className="hint">
+        У вас ще немає добірок. <Link to="/me/collections">Створити</Link>
+      </p>
+    );
   }
 
   async function add() {
@@ -259,11 +309,21 @@ function AddToCollection({ workId }: { workId: number }) {
         Додати до добірки{' '}
         <select value={selected} onChange={(e) => setSelected(e.target.value)}>
           <option value="">Оберіть добірку</option>
-          {data.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          {data.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title}
+            </option>
+          ))}
         </select>
       </label>
-      <button type="button" className="btn btn-secondary" disabled={busy || !selected} onClick={add}>Додати</button>
-      {message && <p role="status" className="hint">{message}</p>}
+      <button type="button" className="btn btn-secondary" disabled={busy || !selected} onClick={add}>
+        Додати
+      </button>
+      {message && (
+        <p role="status" className="hint">
+          {message}
+        </p>
+      )}
     </div>
   );
 }
@@ -294,16 +354,43 @@ function EditWork({ work, onSaved }: { work: WorkDetails; onSaved: () => void })
     }
   }
 
-  if (!open) return <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>Редагувати твір</button>;
+  if (!open)
+    return (
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
+        Редагувати твір
+      </button>
+    );
   return (
     <form onSubmit={save} className="form narrow">
-      <label>Назва<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} /></label>
-      <label>Рік<input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" maxLength={4} /></label>
-      <label>Опис<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={5000} /></label>
-      {error && <p role="alert" className="error">{error}</p>}
+      <label>
+        Назва
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} />
+      </label>
+      <label>
+        Рік
+        <input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" maxLength={4} />
+      </label>
+      <label>
+        Опис
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={4}
+          maxLength={5000}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       <div className="shelf">
-        <button type="submit" className="btn" disabled={busy}>Зберегти</button>
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Скасувати</button>
+        <button type="submit" className="btn" disabled={busy}>
+          Зберегти
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
+          Скасувати
+        </button>
       </div>
     </form>
   );

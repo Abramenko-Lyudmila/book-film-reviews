@@ -22,19 +22,28 @@ export function meRouter(pool: Pool): Router {
   const router = Router();
   router.use(requireAuth);
 
-  router.get('/shelf', asyncHandler(async (req, res) => {
-    const { status, page, pageSize } = shelfQuery.parse(req.query);
-    res.json(await listShelf(pool, req.user!.id, status, page, pageSize));
-  }));
+  router.get(
+    '/shelf',
+    asyncHandler(async (req, res) => {
+      const { status, page, pageSize } = shelfQuery.parse(req.query);
+      res.json(await listShelf(pool, req.user!.id, status, page, pageSize));
+    }),
+  );
 
-  router.get('/collections', asyncHandler(async (req, res) => {
-    res.json(await listOwn(pool, req.user!.id));
-  }));
+  router.get(
+    '/collections',
+    asyncHandler(async (req, res) => {
+      res.json(await listOwn(pool, req.user!.id));
+    }),
+  );
 
-  router.get('/feed', asyncHandler(async (req, res) => {
-    const { page, pageSize } = pageQuery.parse(req.query);
-    res.json(await getFeed(pool, req.user!.id, page, pageSize));
-  }));
+  router.get(
+    '/feed',
+    asyncHandler(async (req, res) => {
+      const { page, pageSize } = pageQuery.parse(req.query);
+      res.json(await getFeed(pool, req.user!.id, page, pageSize));
+    }),
+  );
 
   return router;
 }
