@@ -15,6 +15,7 @@ export default function WorkPage() {
   const [reviews, setReviews] = useState<ReviewListResponse | null>(null);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [reload, setReload] = useState(0); // збільшуємо, щоб перезавантажити рецензії
+  const [workReload, setWorkReload] = useState(0); // те саме для даних твору
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -27,7 +28,7 @@ export default function WorkPage() {
         setWorkError(e instanceof ApiError ? e.title : 'Не вдалося завантажити твір');
       });
     return () => ctrl.abort();
-  }, [workId, user?.id]);
+  }, [workId, user?.id, workReload]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -62,6 +63,7 @@ export default function WorkPage() {
       {work.myRating !== null && <p className="hint">Ваша оцінка: {work.myRating}</p>}
       {user && <ShelfControl key={work.id} workId={work.id} initial={work.myShelf} />}
       {user && <AddToCollection workId={work.id} />}
+      {canModerate && <EditWork work={work} onSaved={() => setWorkReload((n) => n + 1)} />}
       {work.description && <p>{work.description}</p>}
 
       <section>
@@ -263,5 +265,46 @@ function AddToCollection({ workId }: { workId: number }) {
       <button type="button" className="btn btn-secondary" disabled={busy || !selected} onClick={add}>Додати</button>
       {message && <p role="status" className="hint">{message}</p>}
     </div>
+  );
+}
+
+// Редагування назви, року та опису (лише редактор каталогу й адміністратор)
+function EditWork({ work, onSaved }: { work: WorkDetails; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(work.title);
+  const [year, setYear] = useState(work.year ? String(work.year) : '');
+  const [description, setDescription] = useState(work.description ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const body: Record<string, unknown> = { title, description };
+      if (/^\d{4}$/.test(year)) body.year = Number(year);
+      await api(`/works/${work.id}`, { method: 'PATCH', body });
+      setOpen(false);
+      onSaved();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.title : 'Не вдалося зберегти');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) return <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>Редагувати твір</button>;
+  return (
+    <form onSubmit={save} className="form narrow">
+      <label>Назва<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} /></label>
+      <label>Рік<input value={year} onChange={(e) => setYear(e.target.value)} inputMode="numeric" maxLength={4} /></label>
+      <label>Опис<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={5000} /></label>
+      {error && <p role="alert" className="error">{error}</p>}
+      <div className="shelf">
+        <button type="submit" className="btn" disabled={busy}>Зберегти</button>
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Скасувати</button>
+      </div>
+    </form>
   );
 }

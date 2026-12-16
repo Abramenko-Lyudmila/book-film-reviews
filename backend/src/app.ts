@@ -5,6 +5,8 @@ import type { Pool } from 'pg';
 import { errorHandler, notFoundHandler } from './errors';
 import { httpLogger } from './middleware/logging';
 import { authRouter } from './routes/auth';
+import { adminRouter } from './routes/admin';
+import { authorsRouter } from './routes/authors';
 import { collectionsRouter } from './routes/collections';
 import { genresRouter } from './routes/genres';
 import { meRouter } from './routes/me';
@@ -37,6 +39,8 @@ export function createApp(pool: Pool) {
   api.use('/genres', genresRouter(pool));
   api.use('/works', worksRouter(pool));
   api.use('/reviews', reviewsRouter(pool));
+  api.use('/admin', adminRouter(pool));
+  api.use('/authors', authorsRouter(pool));
   api.use('/collections', collectionsRouter(pool));
   api.use('/users', usersRouter(pool));
   api.use('/me', meRouter(pool));

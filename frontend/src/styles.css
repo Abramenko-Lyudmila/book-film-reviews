@@ -75,3 +75,10 @@ nav a { color: var(--primary); }
 .ordered { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 8px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; height: auto; }
 .row-actions { display: flex; gap: 8px; align-items: center; }
+
+.chips { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
