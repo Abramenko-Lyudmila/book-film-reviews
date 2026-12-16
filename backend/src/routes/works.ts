@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { optionalAuth, requireAuth } from '../middleware/auth';
+import { optionalAuth, requireAuth, requireRole } from '../middleware/auth';
 import { asyncHandler } from '../middleware/asyncHandler';
+import { createWork, mergeWorks, updateWork } from '../services/catalogService';
 import { setRating } from '../services/ratingsService';
 import { removeShelf, setShelf } from '../services/shelfService';
 import { createReview, listReviews } from '../services/reviewsService';
@@ -18,6 +19,23 @@ const listQuery = z.object({
   minRating: z.coerce.number().min(1).max(10).optional(),
 });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
+const workBody = z.object({
+  kind: z.enum(['book', 'film']),
+  title: z.string().trim().min(1).max(300),
+  description: z.string().trim().max(5000).nullable().default(null),
+  year: z.number().int().min(1000).max(2100).nullable().default(null),
+  genreIds: z.array(z.number().int().positive()).max(20).default([]),
+  authorIds: z.array(z.number().int().positive()).max(20).default([]),
+});
+const workPatch = z.object({
+  kind: z.enum(['book', 'film']).optional(),
+  title: z.string().trim().min(1).max(300).optional(),
+  description: z.string().trim().max(5000).optional(),
+  year: z.number().int().min(1000).max(2100).optional(),
+  genreIds: z.array(z.number().int().positive()).max(20).optional(),
+  authorIds: z.array(z.number().int().positive()).max(20).optional(),
+}).refine((v) => Object.keys(v).length > 0, { message: 'Потрібно вказати хоча б одне поле' });
+const mergeBody = z.object({ duplicateId: z.number().int().positive() });
 const shelfBody = z.object({ status: z.enum(['read', 'reading', 'want_to_read']) });
 const ratingBody = z.object({ score: z.number().int().min(1).max(10) });
 const reviewsQuery = z.object({
@@ -35,6 +53,23 @@ export function worksRouter(pool: Pool): Router {
   router.get('/', asyncHandler(async (req, res) => {
     const query = listQuery.parse(req.query);
     res.json(await listWorks(pool, query));
+  }));
+
+  // Керування каталогом: редактор каталогу та адміністратор
+  router.post('/', requireAuth, requireRole('editor', 'admin'), asyncHandler(async (req, res) => {
+    res.status(201).json(await createWork(pool, workBody.parse(req.body)));
+  }));
+
+  router.patch('/:id', requireAuth, requireRole('editor', 'admin'), asyncHandler(async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    res.json(await updateWork(pool, id, workPatch.parse(req.body)));
+  }));
+
+  // Злиття дубліката (duplicateId) в твір :id
+  router.post('/:id/merge', requireAuth, requireRole('editor', 'admin'), asyncHandler(async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    const { duplicateId } = mergeBody.parse(req.body);
+    res.json(await mergeWorks(pool, id, duplicateId));
   }));
 
   // optionalAuth: гість бачить твір, а авторизований додатково отримує свою оцінку й свій список
