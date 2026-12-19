@@ -1,0 +1,788 @@
+openapi: 3.1.0
+info:
+  title: Спільнота рецензій на книги та фільми, API
+  version: 1.0.0
+  description: |
+    REST API веб-застосунку. Помилки повертаються у форматі RFC 9457 (`application/problem+json`).
+    Захищені маршрути потребують заголовка `Authorization: Bearer <JWT>`, токен видає `/auth/login`.
+    Усі маршрути, крім `/health`, розташовані під префіксом `/api`.
+servers:
+  - url: https://book-film-reviews.onrender.com/api
+    description: Публічне розгортання
+  - url: http://localhost:3000/api
+    description: Локальна розробка
+tags:
+  - name: Auth
+  - name: Works
+  - name: Reviews
+  - name: Collections
+  - name: Users
+  - name: Me
+  - name: Authors
+  - name: Genres
+  - name: Admin
+  - name: System
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Перевірка стану сервера (також доступна за адресою /health без префікса /api)
+      responses:
+        '200':
+          description: Сервер працює
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, example: ok } } }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Реєстрація нового читача
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, username, password]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                username: { type: string, minLength: 3, maxLength: 50 }
+                password: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '201':
+          description: Користувача створено
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Вхід, повертає JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Успішний вхід
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /works:
+    get:
+      tags: [Works]
+      summary: Каталог творів з фільтрами, сортуванням і пагінацією
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [rating, popularity, year, new], default: rating }
+        - name: genreId
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 1800, maximum: 2100 }
+        - name: minRating
+          in: query
+          schema: { type: number, minimum: 1, maximum: 10 }
+      responses:
+        '200':
+          description: Сторінка творів
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/WorkListItem' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  total: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Works]
+      summary: Додати твір (редактор, адміністратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/WorkInput' } } }
+      responses:
+        '201':
+          description: Твір створено
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkListItem' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /works/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Works]
+      summary: Сторінка твору (для авторизованого додатково власна оцінка й статус у списку)
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Твір
+          content: { application/json: { schema: { $ref: '#/components/schemas/Work' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Works]
+      summary: Редагувати твір, описи, жанри, авторів (редактор, адміністратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                kind: { type: string, enum: [book, film] }
+                title: { type: string, maxLength: 300 }
+                description: { type: string, maxLength: 5000 }
+                year: { type: integer }
+                genreIds: { type: array, items: { type: integer } }
+                authorIds: { type: array, items: { type: integer } }
+      responses:
+        '200':
+          description: Оновлений твір
+          content: { application/json: { schema: { $ref: '#/components/schemas/Work' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /works/{id}/merge:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Works]
+      summary: Злити дублікат у цей твір (в одній транзакції)
+      description: Оцінки, рецензії, списки й добірки дубліката переносяться на твір `{id}`, середня оцінка перераховується, дублікат видаляється.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [duplicateId]
+              properties: { duplicateId: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Результат злиття
+          content: { application/json: { schema: { $ref: '#/components/schemas/Work' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /works/{id}/rating:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Works]
+      summary: Поставити або змінити оцінку 1–10
+      description: |
+        Ідемпотентна транзакційна операція. Одна оцінка на пару (користувач, твір) гарантується
+        унікальним індексом; повторна оцінка замінює попередню, середнє й кількість оновлюються
+        в тій самій транзакції (блокування рядка твору `FOR UPDATE`).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score]
+              properties: { score: { type: integer, minimum: 1, maximum: 10 } }
+      responses:
+        '200':
+          description: Оцінку збережено
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  score: { type: integer }
+                  avgRating: { type: number }
+                  ratingsCount: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /works/{id}/shelf:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Works]
+      summary: Додати твір до особистого списку або змінити статус
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties: { status: { $ref: '#/components/schemas/ShelfStatus' } }
+      responses:
+        '200': { description: Статус збережено }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Works]
+      summary: Прибрати твір з особистого списку
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Видалено }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /works/{id}/reviews:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Reviews]
+      summary: "Рецензії на твір. Тіло рецензії зі спойлерами приховане (body: null)"
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Сторінка рецензій
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Review' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  total: { type: integer }
+    post:
+      tags: [Reviews]
+      summary: Написати рецензію (із позначкою про спойлери)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 10, maxLength: 5000 }
+                hasSpoilers: { type: boolean, default: false }
+      responses:
+        '201':
+          description: Рецензію створено
+          content: { application/json: { schema: { $ref: '#/components/schemas/Review' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /reviews/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Reviews]
+      summary: Розкрити рецензію зі спойлерами (повний текст)
+      responses:
+        '200':
+          description: Рецензія з текстом
+          content: { application/json: { schema: { $ref: '#/components/schemas/Review' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /reviews/{id}/hidden:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Reviews]
+      summary: Приховати або показати рецензію (редактор, адміністратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hidden]
+              properties: { hidden: { type: boolean } }
+      responses:
+        '200':
+          description: Оновлена рецензія
+          content: { application/json: { schema: { $ref: '#/components/schemas/Review' } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /collections:
+    get:
+      tags: [Collections]
+      summary: Публічні добірки
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+      responses:
+        '200':
+          description: Сторінка добірок
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Collection' } }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+                  total: { type: integer }
+    post:
+      tags: [Collections]
+      summary: Створити власну добірку
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, maxLength: 200 }
+                description: { type: [string, 'null'], maxLength: 2000 }
+                isPublic: { type: boolean, default: true }
+      responses:
+        '201':
+          description: Добірку створено
+          content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /collections/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Collections]
+      summary: Добірка з творами за порядком (приватна видима лише власнику)
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Добірка
+          content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Collections]
+      summary: Змінити назву, опис, видимість (лише власник; чужа добірка дає 404)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title: { type: string, maxLength: 200 }
+                description: { type: string, maxLength: 2000 }
+                isPublic: { type: boolean }
+      responses:
+        '200':
+          description: Оновлена добірка
+          content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Collections]
+      summary: Видалити добірку
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Видалено }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /collections/{id}/works/{workId}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: workId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    put:
+      tags: [Collections]
+      summary: Додати твір у кінець добірки (ідемпотентно)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Твір у добірці }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Collections]
+      summary: Прибрати твір з добірки (нумерація стискається)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Видалено }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /collections/{id}/works/{workId}/position:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: workId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    put:
+      tags: [Collections]
+      summary: Перемістити твір на вказану позицію
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position]
+              properties: { position: { type: integer, minimum: 1 } }
+      responses:
+        '204': { description: Порядок змінено }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /users/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Users]
+      summary: Публічний профіль (для авторизованого додатково `isFollowing`)
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Профіль
+          content: { application/json: { schema: { type: object } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /users/{id}/reviews:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Users]
+      summary: Рецензії користувача
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Сторінка рецензій
+          content: { application/json: { schema: { type: object } } }
+
+  /users/{id}/follow:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Users]
+      summary: Підписатися на рецензента (ідемпотентно)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Підписку оформлено }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Users]
+      summary: Скасувати підписку
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Підписку скасовано }
+
+  /me/shelf:
+    get:
+      tags: [Me]
+      summary: Мої списки (прочитано, читаю, хочу прочитати)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ShelfStatus' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Сторінка списку
+          content: { application/json: { schema: { type: object } } }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /me/collections:
+    get:
+      tags: [Me]
+      summary: Мої добірки (публічні й приватні)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Список добірок
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Collection' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /me/feed:
+    get:
+      tags: [Me]
+      summary: Стрічка активності рецензентів, на яких я підписаний
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Сторінка стрічки
+          content: { application/json: { schema: { type: object } } }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /authors:
+    get:
+      tags: [Authors]
+      summary: Пошук авторів за іменем
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        '200':
+          description: До 20 авторів
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Author' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Authors]
+      summary: Додати автора (редактор, адміністратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 200 }
+                bio: { type: [string, 'null'], maxLength: 5000 }
+                birthYear: { type: [integer, 'null'] }
+      responses:
+        '201':
+          description: Автора створено
+          content: { application/json: { schema: { $ref: '#/components/schemas/Author' } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /genres:
+    get:
+      tags: [Genres]
+      summary: Список жанрів
+      responses:
+        '200':
+          description: Жанри
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Genre' } } } }
+    post:
+      tags: [Genres]
+      summary: Створити жанр (адміністратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: { name: { type: string, maxLength: 100 } }
+      responses:
+        '201':
+          description: Жанр створено
+          content: { application/json: { schema: { $ref: '#/components/schemas/Genre' } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /genres/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Genres]
+      summary: Перейменувати жанр (адміністратор)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: { name: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Жанр оновлено
+          content: { application/json: { schema: { $ref: '#/components/schemas/Genre' } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Genres]
+      summary: Видалити жанр (адміністратор)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Видалено }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Користувачі з пошуком і пагінацією (адміністратор)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Сторінка користувачів
+          content: { application/json: { schema: { type: object } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /admin/users/{id}/role:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Admin]
+      summary: Призначити роль (свою роль змінити не можна)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties: { role: { type: string, enum: [reader, editor, admin] } }
+      responses:
+        '200':
+          description: Користувача оновлено
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /admin/report:
+    get:
+      tags: [Admin]
+      summary: Звіт про активність (оцінки, рецензії, реєстрації за днями, топи)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        '200':
+          description: Звіт
+          content: { application/json: { schema: { type: object } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+  responses:
+    Problem:
+      description: Помилка (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Некоректні вхідні дані
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: validation-error }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        requestId: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+    ShelfStatus:
+      type: string
+      enum: [read, reading, want_to_read]
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        username: { type: string }
+        role: { type: string, enum: [reader, editor, admin] }
+    Genre:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    Author:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    WorkInput:
+      type: object
+      required: [kind, title]
+      properties:
+        kind: { type: string, enum: [book, film] }
+        title: { type: string, maxLength: 300 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        year: { type: [integer, 'null'] }
+        genreIds: { type: array, items: { type: integer }, maxItems: 20 }
+        authorIds: { type: array, items: { type: integer }, maxItems: 20 }
+    WorkListItem:
+      type: object
+      properties:
+        id: { type: integer }
+        kind: { type: string, enum: [book, film] }
+        title: { type: string }
+        year: { type: [integer, 'null'] }
+        avgRating: { type: number }
+        ratingsCount: { type: integer }
+    Work:
+      allOf:
+        - $ref: '#/components/schemas/WorkListItem'
+        - type: object
+          properties:
+            description: { type: [string, 'null'] }
+            genres: { type: array, items: { $ref: '#/components/schemas/Genre' } }
+            authors: { type: array, items: { $ref: '#/components/schemas/Author' } }
+            myRating: { type: [integer, 'null'] }
+            myShelf: { oneOf: [{ $ref: '#/components/schemas/ShelfStatus' }, { type: 'null' }] }
+    Review:
+      type: object
+      properties:
+        id: { type: integer }
+        workId: { type: integer }
+        authorId: { type: integer }
+        username: { type: string }
+        body: { type: [string, 'null'], description: 'null для рецензії зі спойлерами у списку' }
+        hasSpoilers: { type: boolean }
+        isHidden: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Collection:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        isPublic: { type: boolean }
+        works:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/WorkListItem'
+              - type: object
+                properties: { position: { type: integer } }
