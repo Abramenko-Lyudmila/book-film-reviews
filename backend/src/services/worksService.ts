@@ -25,7 +25,9 @@ export interface WorkListItem {
 
 // Білий список сортувань: у ORDER BY ніколи не підставляємо рядок від користувача
 const ORDER_BY: Record<WorkSort, string> = {
-  rating: 'w.avg_rating DESC, w.id',
+  // Байєсівське зважене середнє: твір з однією оцінкою «10» не випереджає твори з багатьма високими оцінками.
+  // Умовно додаємо 5 «віртуальних» оцінок зі значенням 6,5 (для творів без оцінок це дає 6,5).
+  rating: '(w.avg_rating * w.ratings_count + 6.5 * 5) / (w.ratings_count + 5) DESC, w.id',
   popularity: 'w.ratings_count DESC, w.id',
   year: 'w.year DESC NULLS LAST, w.id',
   new: 'w.created_at DESC, w.id',
@@ -37,9 +39,7 @@ export async function listWorks(pool: Pool, p: ListWorksParams) {
 
   if (p.genreId !== undefined) {
     params.push(p.genreId);
-    where.push(
-      `EXISTS (SELECT 1 FROM work_genres wg WHERE wg.work_id = w.id AND wg.genre_id = $${params.length})`,
-    );
+    where.push(`EXISTS (SELECT 1 FROM work_genres wg WHERE wg.work_id = w.id AND wg.genre_id = $${params.length})`);
   }
   if (p.year !== undefined) {
     params.push(p.year);
