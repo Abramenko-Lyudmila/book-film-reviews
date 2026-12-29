@@ -8,7 +8,8 @@ export const COUNTS = { users: 300, ratings: 4000, reviews: 900 };
 function mulberry32(seed: number) {
   let a = seed;
   return () => {
-    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -28,13 +29,33 @@ export interface SeedData {
 
 // Порядок жанрів визначає їхні id (1..12)
 const GENRE_CODES: [string, string][] = [
-  ['sf', 'Фантастика'], ['fy', 'Фентезі'], ['dt', 'Детектив'], ['dr', 'Драма'], ['cm', 'Комедія'], ['th', 'Трилер'],
-  ['hi', 'Історичний'], ['ad', 'Пригоди'], ['ro', 'Романтика'], ['hr', 'Жахи'], ['dc', 'Документальний'], ['bi', 'Біографія'],
+  ['sf', 'Фантастика'],
+  ['fy', 'Фентезі'],
+  ['dt', 'Детектив'],
+  ['dr', 'Драма'],
+  ['cm', 'Комедія'],
+  ['th', 'Трилер'],
+  ['hi', 'Історичний'],
+  ['ad', 'Пригоди'],
+  ['ro', 'Романтика'],
+  ['hr', 'Жахи'],
+  ['dc', 'Документальний'],
+  ['bi', 'Біографія'],
 ];
 const GENRES = GENRE_CODES.map((g) => g[1]);
 
-interface CatalogWork { kind: 'book' | 'film'; title: string; year: number; genres: string[]; author: string }
-interface CatalogAuthor { name: string; birthYear: number; kind: 'book' | 'film' }
+interface CatalogWork {
+  kind: 'book' | 'film';
+  title: string;
+  year: number;
+  genres: string[];
+  author: string;
+}
+interface CatalogAuthor {
+  name: string;
+  birthYear: number;
+  kind: 'book' | 'film';
+}
 
 // Розбір текстового каталогу: «@b Автор;рік» відкриває блок автора, рядки нижче це його твори
 function parseCatalog(text: string) {
@@ -51,16 +72,46 @@ function parseCatalog(text: string) {
       authors.push(cur);
     } else if (cur) {
       const [title, year, genres] = line.split(';');
-      works.push({ kind: cur.kind, title: title.trim(), year: Number(year), genres: genres.trim().split(/\s+/), author: cur.name });
+      works.push({
+        kind: cur.kind,
+        title: title.trim(),
+        year: Number(year),
+        genres: genres.trim().split(/\s+/),
+        author: cur.name,
+      });
     }
   }
   return { authors, works };
 }
 
-const OPENERS_BOOK = ['Читається легко, відірватися важко.', 'Сильна книга з виразною мовою.', 'Очікував більшого, але загалом непогано.', 'Книга, до якої хочеться повертатися.', 'Персонажі вийшли живими та переконливими.', 'Хороший сюжет, місцями затягнутий.'];
-const OPENERS_FILM = ['Дуже атмосферне кіно.', 'Сильна режисура й операторська робота.', 'Очікував більшого, але дивитися було цікаво.', 'Фільм, який варто побачити на великому екрані.', 'Акторська гра на висоті.', 'Хороший сюжет, місцями затягнутий.'];
-const MIDDLES = ['Особливо вдалими вийшли діалоги.', 'Темп розповіді рівний і не втомлює.', 'Кінцівка змусила замислитися.', 'Є кілька сильних сцен, які запам’ятовуються.', 'Подача й стиль викликають повагу.'];
-const SPOILERS = ['Головний герой у фіналі втрачає все, і саме це робить історію цілісною.', 'Несподівано виявляється, що оповідач увесь час був частиною подій.', 'Фінальний поворот з наставником повністю змінює сенс першої половини.'];
+const OPENERS_BOOK = [
+  'Читається легко, відірватися важко.',
+  'Сильна книга з виразною мовою.',
+  'Очікував більшого, але загалом непогано.',
+  'Книга, до якої хочеться повертатися.',
+  'Персонажі вийшли живими та переконливими.',
+  'Хороший сюжет, місцями затягнутий.',
+];
+const OPENERS_FILM = [
+  'Дуже атмосферне кіно.',
+  'Сильна режисура й операторська робота.',
+  'Очікував більшого, але дивитися було цікаво.',
+  'Фільм, який варто побачити на великому екрані.',
+  'Акторська гра на висоті.',
+  'Хороший сюжет, місцями затягнутий.',
+];
+const MIDDLES = [
+  'Особливо вдалими вийшли діалоги.',
+  'Темп розповіді рівний і не втомлює.',
+  'Кінцівка змусила замислитися.',
+  'Є кілька сильних сцен, які запам’ятовуються.',
+  'Подача й стиль викликають повагу.',
+];
+const SPOILERS = [
+  'Головний герой у фіналі втрачає все, і саме це робить історію цілісною.',
+  'Несподівано виявляється, що оповідач увесь час був частиною подій.',
+  'Фінальний поворот з наставником повністю змінює сенс першої половини.',
+];
 
 export function generateSeed(): SeedData {
   const rand = mulberry32(2026);
@@ -83,7 +134,10 @@ export function generateSeed(): SeedData {
   const catalog = parseCatalog(CATALOG_TEXT);
   const authors: SeedData['authors'] = catalog.authors.map((a) => ({
     name: a.name,
-    bio: a.kind === 'book' ? 'Автор творів, представлених у каталозі спільноти.' : 'Режисер фільмів, представлених у каталозі спільноти.',
+    bio:
+      a.kind === 'book'
+        ? 'Автор творів, представлених у каталозі спільноти.'
+        : 'Режисер фільмів, представлених у каталозі спільноти.',
     birthYear: a.birthYear,
   }));
   const authorId = new Map(catalog.authors.map((a, i) => [a.name, i + 1]));
@@ -101,7 +155,10 @@ export function generateSeed(): SeedData {
     const genreNames = w.genres.map((c) => GENRE_CODES.find((g) => g[0] === c)![1].toLowerCase());
     const who = w.kind === 'book' ? 'Автор' : 'Режисер';
     works.push({
-      kind: w.kind, title: w.title, year: w.year, daysAgo: int(0, 900),
+      kind: w.kind,
+      title: w.title,
+      year: w.year,
+      daysAgo: int(0, 900),
       description: `${who}: ${w.author}. ${w.kind === 'book' ? 'Книга' : 'Фільм'}, ${w.year} рік. Жанри: ${genreNames.join(', ')}.`,
     });
     for (const c of w.genres) workGenres.push([id, GENRE_CODES.findIndex((g) => g[0] === c) + 1]);
